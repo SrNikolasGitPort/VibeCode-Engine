@@ -3,25 +3,16 @@
 Engine de FNF feita em cima da engine oficial (**V-Slice 0.8.7**) da [The Funkin' Crew](https://github.com/FunkinCrew/Funkin).
 Os mods da engine oficial continuam usando o mesmo sistema (Polymod) e a mesma versão base.
 
-## O que a VibeCode adiciona
+## O que muda em relação ao jogo oficial
 
-Tudo fica em **Options > VibeCode**:
+- Título, menu principal e freeplay novos, com o freeplay em lista no estilo da Psych Engine.
+- **Options > Preferences:** ghost tapping, botplay, middlescroll, velocidade das notas e da música, opacidade das
+  notas do oponente, hit sound, placar detalhado, contador de julgamentos e barra de tempo.
+- **Options > Graphics:** shaders, note splashes, hold covers, a opacidade de cada um e o brilho das setas
+  do player e do oponente.
+- **Options > Mobile:** hitbox em Four Lanes (setas como no PC) ou Arrows, opacidade e modo invisível.
 
-| Opção | O que faz | Padrão |
-|---|---|---|
-| Ghost Tapping | Apertar sem nota: nunca pune, só entre turnos, ou sempre pune | Off (PC), Between Turns (celular) |
-| Botplay | O jogo toca sozinho | Desligado |
-| Middlescroll | Suas notas no meio da tela | Desligado |
-| Note Splashes | Efeitos ao acertar notas | Ligado |
-| Opponent Notes Opacity | Transparência das notas do oponente | 100% |
-| Hit Sound Volume | Som ao acertar notas | 0% |
-| Scroll Speed | Multiplica a velocidade das notas | 1x |
-| Song Speed | Velocidade da música | 1x |
-| Detailed Score | Erros, precisão e classificação (SFC, GFC, SDCB, Clear) | Ligado |
-| Judgement Counter | Contador de Sick, Good, Bad, Shit e Miss | Desligado |
-| Song Time Bar | Barra com o tempo da música | Ligado |
-
-Partidas com Botplay ou Song Speed diferente de 1x não salvam recorde.
+Partidas com Botplay ou velocidade de música diferente de 1x não salvam recorde.
 
 A engine usa seu próprio save e nome de pacote, então pode ficar instalada junto do jogo oficial.
 Newgrounds, anúncios e compras do jogo oficial ficam desativados.
