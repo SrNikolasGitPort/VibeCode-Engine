@@ -71,6 +71,7 @@ class OptionsState extends MusicBeatState
 
     var options:OptionsMenu = optionsCodex.addPage(Options, new OptionsMenu());
     var preferences:PreferencesMenu = optionsCodex.addPage(Preferences, new PreferencesMenu());
+    var vibecode:VibeCodeMenu = optionsCodex.addPage(VibeCode, new VibeCodeMenu());
     var controls:ControlsMenu = optionsCodex.addPage(Controls, new ControlsMenu());
     #if FEATURE_LAG_ADJUSTMENT
     var offsets:OffsetMenu = optionsCodex.addPage(Offsets, new OffsetMenu());
@@ -85,6 +86,7 @@ class OptionsState extends MusicBeatState
       options.onExit.add(exitToMainMenu);
       controls.onExit.add(exitControls);
       preferences.onExit.add(optionsCodex.switchPage.bind(Options));
+      vibecode.onExit.add(optionsCodex.switchPage.bind(Options));
       #if FEATURE_LAG_ADJUSTMENT
       offsets.onExit.add(exitOffsets);
       #end
@@ -170,6 +172,7 @@ class OptionsMenu extends Page<OptionsMenuPageName>
     add(items = new TextMenuList());
 
     createItem('PREFERENCES', function() codex.switchPage(Preferences));
+    createItem('VIBECODE', function() codex.switchPage(VibeCode));
     #if mobile
     if (ControlsHandler.hasExternalInputDevice)
     #end
@@ -354,6 +357,7 @@ enum abstract OptionsMenuPageName(String) to PageName
   public var Colors = 'colors';
   public var Mods = 'mods';
   public var Preferences = 'preferences';
+  public var VibeCode = 'vibecode';
   public var Offsets = 'offsets';
   public var SaveData = 'saveData';
 }

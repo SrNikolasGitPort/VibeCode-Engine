@@ -318,7 +318,7 @@ class MainMenuState extends MusicBeatState
   {
     if (leftWatermarkText == null) return;
 
-    leftWatermarkText.text = Constants.VERSION;
+    leftWatermarkText.text = '${Constants.ENGINE_NAME} v${Constants.ENGINE_VERSION} | FNF ${Constants.VERSION}';
 
     #if FEATURE_NEWGROUNDS
     if (NewgroundsClient.instance.isLoggedIn())

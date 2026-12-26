@@ -1231,6 +1231,30 @@ typedef SaveDataOptions =
       var p1:PlayerControlData;
       var p2:PlayerControlData;
     };
+
+  /**
+   * Options exclusive to VibeCode Engine.
+   */
+  var ?vibecode:SaveDataVibeCodeOptions;
+}
+
+/**
+ * Options added by VibeCode Engine. Every field is optional so older save files keep loading.
+ * Defaults live in `funkin.VibeCodePreferences`.
+ */
+typedef SaveDataVibeCodeOptions =
+{
+  var ?ghostTapping:String;
+  var ?botplay:Bool;
+  var ?middlescroll:Bool;
+  var ?noteSplashes:Bool;
+  var ?opponentNotesOpacity:Int;
+  var ?hitSoundVolume:Int;
+  var ?scrollSpeed:Float;
+  var ?songSpeed:Float;
+  var ?detailedScore:Bool;
+  var ?judgementCounter:Bool;
+  var ?songTimeBar:Bool;
 }
 
 typedef PlayerControlData =

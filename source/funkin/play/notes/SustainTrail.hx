@@ -229,7 +229,7 @@ class SustainTrail extends FlxSprite
 
     // CALCULATE SIZE
     graphicWidth = graphic.width / 8 * zoom; // amount of notes * 2
-    graphicHeight = sustainHeight(sustainLength, parentStrumline?.scrollSpeed ?? 1.0);
+    graphicHeight = sustainHeight(sustainLength, parentStrumline?.renderScrollSpeed ?? 1.0);
     // instead of scrollSpeed, PlayState.SONG.speed
 
     flipY = Preferences.downscroll #if mobile
@@ -253,11 +253,11 @@ class SustainTrail extends FlxSprite
   override function update(elapsed)
   {
     super.update(elapsed);
-    if (previousScrollSpeed != (parentStrumline?.scrollSpeed ?? 1.0))
+    if (previousScrollSpeed != (parentStrumline?.renderScrollSpeed ?? 1.0))
     {
       triggerRedraw();
     }
-    previousScrollSpeed = parentStrumline?.scrollSpeed ?? 1.0;
+    previousScrollSpeed = parentStrumline?.renderScrollSpeed ?? 1.0;
   }
 
   /**
@@ -281,7 +281,7 @@ class SustainTrail extends FlxSprite
 
   function triggerRedraw()
   {
-    graphicHeight = sustainHeight(sustainLength, parentStrumline?.scrollSpeed ?? 1.0);
+    graphicHeight = sustainHeight(sustainLength, parentStrumline?.renderScrollSpeed ?? 1.0);
     updateClipping();
     updateHitbox();
   }
@@ -306,7 +306,7 @@ class SustainTrail extends FlxSprite
       return;
     }
 
-    var clipHeight:Float = sustainHeight(sustainLength - (songTime - strumTime), parentStrumline?.scrollSpeed ?? 1.0).clamp(0, graphicHeight);
+    var clipHeight:Float = sustainHeight(sustainLength - (songTime - strumTime), parentStrumline?.renderScrollSpeed ?? 1.0).clamp(0, graphicHeight);
     if (clipHeight <= 0.1)
     {
       visible = false;
