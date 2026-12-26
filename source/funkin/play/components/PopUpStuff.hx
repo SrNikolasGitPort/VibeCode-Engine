@@ -28,6 +28,14 @@ class PopUpStuff extends FlxTypedGroup<FunkinSprite>
     this.noteStyle = noteStyle;
   }
 
+  /**
+   * Moves where the pop ups appear.
+   */
+  public function setOffsets(x:Int, y:Int):Void
+  {
+    offsets = [x, y];
+  }
+
   public function displayRating(daRating:Null<String>)
   {
     if (daRating == null) daRating = "good";

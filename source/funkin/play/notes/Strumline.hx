@@ -66,7 +66,7 @@ class Strumline extends FlxSpriteGroup
     if (useCustomRenderDistance) return customRenderDistanceMs;
     // Only divide by lower scroll speeds to fix renderDistance being too short.
     // Dividing by higher scroll speeds breaks the input system by hitting later notes first!
-    return FlxG.height / Constants.PIXELS_PER_MS / (scrollSpeed < 1 ? scrollSpeed : 1);
+    return FlxG.height / Constants.PIXELS_PER_MS / (renderScrollSpeed < 1 ? renderScrollSpeed : 1);
   }
 
   /**
@@ -90,6 +90,37 @@ class Strumline extends FlxSpriteGroup
 
   // Used in-game to control the scroll speed within a song
   public var scrollSpeed:Float = 1.0;
+
+  /**
+   * The player's scroll speed option. Kept apart from `scrollSpeed` so song events don't override it.
+   */
+  public var scrollSpeedMultiplier:Float = 1.0;
+
+  /**
+   * The scroll speed the notes are actually drawn with.
+   */
+  public var renderScrollSpeed(get, never):Float;
+
+  function get_renderScrollSpeed():Float
+  {
+    return scrollSpeed * scrollSpeedMultiplier;
+  }
+
+  /**
+   * Opacity of this strumline's notes, from 0 to 1.
+   */
+  public var noteOpacity(default, set):Float = 1.0;
+
+  function set_noteOpacity(value:Float):Float
+  {
+    noteOpacity = value;
+    for (arrow in strumlineNotes.members)
+    {
+      if (arrow != null) arrow.alpha = value;
+    }
+    background.visible = value > 0;
+    return value;
+  }
 
   /**
    * Reset the scroll speed to the current chart's scroll speed.
@@ -160,9 +191,7 @@ class Strumline extends FlxSpriteGroup
    */
   public var strumlineScale(default, null):FlxPoint;
 
-  #if FEATURE_GHOST_TAPPING
   var ghostTapTimer:Float = 0.0;
-  #end
 
   /**
    * Handles note vibrations for this strumline
@@ -323,12 +352,9 @@ class Strumline extends FlxSpriteGroup
 
     updateNotes();
 
-    #if FEATURE_GHOST_TAPPING
     updateGhostTapTimer(elapsed);
-    #end
   }
 
-  #if FEATURE_GHOST_TAPPING
   /**
    * @return `true` if no notes are in range of the strumline and the player can spam without penalty.
    */
@@ -351,7 +377,6 @@ class Strumline extends FlxSpriteGroup
     // **yippee**
     return true;
   }
-  #end
 
   /**
    * Return notes that are within `Constants.HIT_WINDOW` ms of the strumline.
@@ -613,7 +638,7 @@ class Strumline extends FlxSpriteGroup
       // Set the note's position.
       if (!customPositionData) note.y = this.y
         - INITIAL_OFFSET
-        + GRhythmUtil.getNoteY(note.strumTime, scrollSpeed, isDownscroll, conductorInUse)
+        + GRhythmUtil.getNoteY(note.strumTime, renderScrollSpeed, isDownscroll, conductorInUse)
         + note.yOffset;
 
       // If the note is miss
@@ -695,7 +720,7 @@ class Strumline extends FlxSpriteGroup
           {
             holdNote.y = this.y
               - INITIAL_OFFSET
-              + GRhythmUtil.getNoteY(holdNote.strumTime, scrollSpeed, isDownscroll, conductorInUse)
+              + GRhythmUtil.getNoteY(holdNote.strumTime, renderScrollSpeed, isDownscroll, conductorInUse)
               - holdNote.height
               + STRUMLINE_SIZE / 2
               + holdNote.yOffset;
@@ -704,7 +729,7 @@ class Strumline extends FlxSpriteGroup
           {
             holdNote.y = this.y
               - INITIAL_OFFSET
-              + GRhythmUtil.getNoteY(holdNote.strumTime, scrollSpeed, isDownscroll, conductorInUse)
+              + GRhythmUtil.getNoteY(holdNote.strumTime, renderScrollSpeed, isDownscroll, conductorInUse)
               + yOffset
               + STRUMLINE_SIZE / 2
               + holdNote.yOffset;
@@ -754,7 +779,7 @@ class Strumline extends FlxSpriteGroup
           {
             holdNote.y = this.y
               - INITIAL_OFFSET
-              + GRhythmUtil.getNoteY(holdNote.strumTime, scrollSpeed, isDownscroll, conductorInUse)
+              + GRhythmUtil.getNoteY(holdNote.strumTime, renderScrollSpeed, isDownscroll, conductorInUse)
               - holdNote.height
               + STRUMLINE_SIZE / 2
               + holdNote.yOffset;
@@ -763,7 +788,7 @@ class Strumline extends FlxSpriteGroup
           {
             holdNote.y = this.y
               - INITIAL_OFFSET
-              + GRhythmUtil.getNoteY(holdNote.strumTime, scrollSpeed, isDownscroll, conductorInUse)
+              + GRhythmUtil.getNoteY(holdNote.strumTime, renderScrollSpeed, isDownscroll, conductorInUse)
               + STRUMLINE_SIZE / 2
               + holdNote.yOffset;
           }
@@ -795,7 +820,6 @@ class Strumline extends FlxSpriteGroup
     });
   }
 
-  #if FEATURE_GHOST_TAPPING
   function updateGhostTapTimer(elapsed:Float):Void
   {
     // If it's still our turn, don't update the ghost tap timer.
@@ -808,7 +832,6 @@ class Strumline extends FlxSpriteGroup
       ghostTapTimer = 0;
     }
   }
-  #end
 
   /**
    * Called when the PlayState skips a large amount of time forward or backward.
@@ -909,9 +932,7 @@ class Strumline extends FlxSpriteGroup
     }
     resetScrollSpeed();
 
-    #if FEATURE_GHOST_TAPPING
     ghostTapTimer = 0;
-    #end
   }
 
   /**
@@ -973,9 +994,7 @@ class Strumline extends FlxSpriteGroup
         (note.holdNoteSprite.strumTime + note.holdNoteSprite.fullSustainLength) - conductorInUse.songPosition);
     }
 
-    #if FEATURE_GHOST_TAPPING
     ghostTapTimer = Constants.GHOST_TAP_DELAY;
-    #end
   }
 
   /**
@@ -1115,6 +1134,7 @@ class Strumline extends FlxSpriteGroup
       cover.visible = true;
 
       cover.playStart();
+      cover.alpha = noteOpacity;
 
       cover.x = this.x;
       cover.x += getXPos(holdNote.noteDirection);
@@ -1170,6 +1190,7 @@ class Strumline extends FlxSpriteGroup
       noteSprite.x -= (noteSprite.width - Strumline.STRUMLINE_SIZE) / 2; // Center it
       noteSprite.x -= NUDGE;
       noteSprite.y = -9999;
+      noteSprite.alpha = noteOpacity;
 
       noteSprite.graphic.destroyOnNoUse = false;
 
@@ -1206,7 +1227,7 @@ class Strumline extends FlxSpriteGroup
       holdNoteSprite.missedNote = false;
       holdNoteSprite.hitNote = false;
       holdNoteSprite.visible = true;
-      holdNoteSprite.alpha = 1.0;
+      holdNoteSprite.alpha = noteOpacity;
 
       holdNoteSprite.x = this.x;
       holdNoteSprite.x += getXPos(DIRECTIONS[note.getDirection() % KEY_COUNT]);
@@ -1363,7 +1384,7 @@ class Strumline extends FlxSpriteGroup
   {
     arrow.y -= 10;
     arrow.alpha = 0.0;
-    FlxTween.tween(arrow, {y: arrow.y + 10, alpha: 1}, 1, {ease: FlxEase.circOut, startDelay: 0.5 + (0.2 * index)});
+    FlxTween.tween(arrow, {y: arrow.y + 10, alpha: noteOpacity}, 1, {ease: FlxEase.circOut, startDelay: 0.5 + (0.2 * index)});
   }
 
   /**

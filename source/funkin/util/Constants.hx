@@ -22,6 +22,13 @@ class Constants
   public static final TITLE:String = "Friday Night Funkin'";
 
   /**
+   * The name and version of VibeCode Engine. `VERSION` below stays as the base game's version, which mods check.
+   */
+  public static final ENGINE_NAME:String = 'VibeCode Engine';
+
+  public static final ENGINE_VERSION:String = '0.1.0';
+
+  /**
    * The current version number of the game.
    * Modify this in the `project.xml` file.
    */
@@ -636,16 +643,14 @@ class Constants
    * OTHER
    */
   // ==============================
-  #if FEATURE_GHOST_TAPPING
   // Hey there, Eric here.
-  // This feature is currently still in development. You can test it out by creating a special debug build!
-  // lime build windows -DFEATURE_GHOST_TAPPING
+  // This feature is currently still in development.
+  // VibeCode Engine exposes it in Options > VibeCode.
 
   /**
    * Duration, in seconds, after the player's section ends before the player can spam without penalty.
    */
   public static final GHOST_TAP_DELAY:Float = 3 / 8;
-  #end
 
   #if FEATURE_LOST_FOCUS_VOLUME
   /**
@@ -733,7 +738,7 @@ class Constants
   /**
    * The path where our save data will be stored.
    */
-  public static inline final SAVE_PATH:String = 'FunkinCrew';
+  public static inline final SAVE_PATH:String = 'VibeCodeEngine';
 
   /**
    * The name of our save slot.

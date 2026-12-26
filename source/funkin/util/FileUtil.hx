@@ -88,6 +88,8 @@ class FileUtil
       'plugins/*',
       'Funkin.exe',
       'Funkin',
+      'VibeCodeEngine.exe',
+      'VibeCodeEngine',
       'icon.ico',
       'libvlc.dll',
       'libvlccore.dll',

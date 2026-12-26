@@ -40,6 +40,8 @@ import funkin.play.character.BaseCharacter;
 import funkin.data.character.CharacterData.CharacterDataParser;
 import funkin.play.components.HealthIcon;
 import funkin.play.components.PopUpStuff;
+import funkin.play.components.VibeCodeHud;
+import funkin.VibeCodePreferences;
 import funkin.play.components.Subtitles;
 import funkin.play.cutscene.dialogue.Conversation;
 import funkin.play.cutscene.VideoCutscene;
@@ -553,6 +555,16 @@ class PlayState extends MusicBeatSubState
   var scoreText:FlxBitmapText;
 
   /**
+   * HUD elements added by VibeCode Engine.
+   */
+  var vibeCodeHud:Null<VibeCodeHud> = null;
+
+  /**
+   * How many times the combo was broken in this run. Used by the detailed score.
+   */
+  var comboBreaks:Int = 0;
+
+  /**
    * The bar which displays the player's health.
    * Dynamically updated based on the value of `healthLerp` (which is based on `health`).
    */
@@ -760,11 +772,11 @@ class PlayState extends MusicBeatSubState
     if (params.targetVariation != null) currentVariation = params.targetVariation;
     if (params.targetInstrumental != null) currentInstrumental = params.targetInstrumental;
     isPracticeMode = params.practiceMode ?? false;
-    isBotPlayMode = params.botPlayMode ?? false;
+    isBotPlayMode = (params.botPlayMode ?? false) || VibeCodePreferences.botplay;
     isPlaytestResults = params.playtestResults ?? false;
     isMinimalMode = params.minimalMode ?? false;
     startTimestamp = params.startTimestamp ?? 0.0;
-    playbackRate = params.playbackRate ?? 1.0;
+    playbackRate = params.playbackRate ?? VibeCodePreferences.songSpeed;
     overrideMusic = params.overrideMusic ?? false;
     previousCameraFollowPoint = params.cameraFollowPoint;
     mirrorSongData = params.mirrored ?? false;
@@ -805,6 +817,10 @@ class PlayState extends MusicBeatSubState
     // Strumlines
     playerStrumline = new Strumline(noteStyle, !isBotPlayMode, currentChart?.scrollSpeed);
     opponentStrumline = new Strumline(noteStyle, false, currentChart?.scrollSpeed);
+    playerStrumline.scrollSpeedMultiplier = VibeCodePreferences.scrollSpeed;
+    opponentStrumline.scrollSpeedMultiplier = VibeCodePreferences.scrollSpeed;
+    playerStrumline.showNotesplash = VibeCodePreferences.noteSplashes;
+    opponentStrumline.showNotesplash = VibeCodePreferences.noteSplashes;
 
     // Healthbar
     healthBarBG = FunkinSprite.create(0, 0, 'healthBar');
@@ -1036,6 +1052,7 @@ class PlayState extends MusicBeatSubState
 
     updateHealthBar();
     updateScoreText();
+    vibeCodeHud?.refresh(Conductor.instance.songPosition, (!startingSong && FlxG.sound.music != null) ? FlxG.sound.music.length : 0);
 
     // Handle restarting the song when needed (player death or pressing Retry)
     if (needsReset)
@@ -2025,6 +2042,12 @@ class PlayState extends MusicBeatSubState
     healthBarBG.cameras = [camHUD];
     scoreText.cameras = [camHUD];
 
+    final hud:VibeCodeHud = new VibeCodeHud(isDownscroll);
+    hud.cameras = [camHUD];
+    hud.zIndex = 802;
+    add(hud);
+    vibeCodeHud = hud;
+
     // Create subtitles if they are enabled.
     if (Preferences.subtitles)
     {
@@ -2270,8 +2293,32 @@ class PlayState extends MusicBeatSubState
     }
     #end
 
+    applyStrumlinePreferences();
+
     playerStrumline.fadeInArrows();
     opponentStrumline.fadeInArrows();
+  }
+
+  /**
+   * Applies the VibeCode Engine strumline options: middlescroll and opponent opacity.
+   */
+  function applyStrumlinePreferences():Void
+  {
+    var useMiddlescroll:Bool = VibeCodePreferences.middlescroll;
+    #if mobile
+    // The arrows control scheme already centers the player's notes.
+    if (Preferences.controlsScheme == FunkinHitboxControlSchemes.Arrows && !ControlsHandler.hasExternalInputDevice) useMiddlescroll = false;
+    #end
+
+    if (useMiddlescroll)
+    {
+      playerStrumline.x = (FlxG.width - playerStrumline.width) / 2;
+      opponentStrumline.visible = false;
+      // Move the judgement pop ups out of the way of the notes.
+      comboPopUps.setOffsets(390, 0);
+    }
+
+    opponentStrumline.noteOpacity = VibeCodePreferences.opponentNotesOpacity / 100;
   }
 
   /**
@@ -2514,6 +2561,7 @@ class PlayState extends MusicBeatSubState
 
     Highscore.tallies.combo = 0;
     Highscore.tallies = new Tallies();
+    comboBreaks = 0;
 
     @:nullSafety(Off)
     var event:SongLoadScriptEvent = new SongLoadScriptEvent(currentChart.song.id, currentChart.difficulty, currentChart.notes.copy(), currentChart.getEvents());
@@ -2747,17 +2795,23 @@ class PlayState extends MusicBeatSubState
      */
   function updateScoreText():Void
   {
+    final detailed:Bool = VibeCodePreferences.detailedScore;
+    var line:String = 'Bot Play Enabled';
+
     // TODO: Add functionality for modules to update the score text.
-    if (isBotPlayMode)
-    {
-      scoreText.text = 'Bot Play Enabled';
-    }
-    else
+    if (!isBotPlayMode)
     {
       final SHOW_DECIMALS:Bool = false;
       final COMMA_SEPARATED:Bool = true;
-      scoreText.text = 'Score: ${FlxStringUtil.formatMoney(songScore, SHOW_DECIMALS, COMMA_SEPARATED)}';
+      line = 'Score: ${FlxStringUtil.formatMoney(songScore, SHOW_DECIMALS, COMMA_SEPARATED)}';
+      if (detailed) line = VibeCodeHud.detailedScore(line, comboBreaks);
     }
+
+    if (playbackRate != 1.0) line += ' [${FlxMath.roundDecimal(playbackRate, 2)}x]';
+
+    scoreText.text = line;
+    // The detailed line is much longer than the classic one, so keep it centered.
+    if (detailed) scoreText.x = (FlxG.width - scoreText.width) / 2;
   }
 
   /**
@@ -2886,6 +2940,7 @@ class PlayState extends MusicBeatSubState
         // Command the bot to hit the note on time.
         // NOTE: This is what handles the strumline and cleaning up the note itself!
         playerStrumline.hitNote(note);
+        playHitSound();
 
         if (note.holdNoteSprite != null)
         {
@@ -3052,11 +3107,14 @@ class PlayState extends MusicBeatSubState
 
       var notesInDirection:Array<NoteSprite> = notesByDirection[input.noteDirection];
 
-      #if FEATURE_GHOST_TAPPING
-      if ((!playerStrumline.mayGhostTap()) && notesInDirection.length == 0)
-      #else
-      if (notesInDirection.length == 0)
-      #end
+      final penalizeEmptyPress:Bool = switch (VibeCodePreferences.ghostTapping)
+      {
+        case 'On': false;
+        case 'Between Turns': !playerStrumline.mayGhostTap();
+        default: true;
+      };
+
+      if (notesInDirection.length == 0 && penalizeEmptyPress)
       {
         // Pressed a wrong key with no notes nearby.
         // Perform a ghost miss (anti-spam).
@@ -3105,6 +3163,12 @@ class PlayState extends MusicBeatSubState
     playerStrumline.noteVibrations.tryNoteVibration();
   }
 
+  function playHitSound():Void
+  {
+    final volume:Int = VibeCodePreferences.hitSoundVolume;
+    if (volume > 0) FunkinSound.playOnce(Paths.sound('chartingSounds/hitNotePlayer'), volume / 100);
+  }
+
   function goodNoteHit(note:NoteSprite, input:PreciseInputEvent):Void
   {
     // Calculate the input latency (do this as late as possible).
@@ -3147,6 +3211,7 @@ class PlayState extends MusicBeatSubState
     if (event.eventCanceled) return;
     // Display the hit on the strums
     playerStrumline.hitNote(note, !event.isComboBreak);
+    playHitSound();
     if (event.doesNotesplash) playerStrumline.playNoteSplash(note.noteData.getDirection());
     if (note.isHoldNote && note.holdNoteSprite != null) playerStrumline.playNoteHoldCover(note.holdNoteSprite);
     if (vocals != null)
@@ -3329,6 +3394,8 @@ class PlayState extends MusicBeatSubState
      */
   function applyScore(score:Float, daRating:String, healthChange:Float, isComboBreak:Bool)
   {
+    if (isComboBreak) comboBreaks++;
+
     switch (daRating)
     {
       case 'sick':
@@ -3469,6 +3536,9 @@ class PlayState extends MusicBeatSubState
     var isNewHighscore = false;
     var prevScoreData:Null<SaveScoreData> = Save.instance.getSongScore(currentSong.id, suffixedDifficulty);
 
+    // Botplay and a changed song speed don't count for high scores, medals or leaderboards.
+    final isModifiedRun:Bool = isBotPlayMode || playbackRate != 1.0;
+
     if (currentSong != null && currentSong.validScore)
     {
       // crackhead double thingie, sets whether was new highscore, AND saves the song!
@@ -3491,10 +3561,10 @@ class PlayState extends MusicBeatSubState
       Highscore.talliesLevel = Highscore.combineTallies(Highscore.tallies, Highscore.talliesLevel);
 
       #if FEATURE_NEWGROUNDS
-      Leaderboards.submitSongScore(currentSong.id, suffixedDifficulty, Std.int(songScore));
+      if (!isModifiedRun) Leaderboards.submitSongScore(currentSong.id, suffixedDifficulty, Std.int(songScore));
       #end
 
-      if (!isPracticeMode && !isBotPlayMode)
+      if (!isPracticeMode && !isModifiedRun)
       {
         #if FEATURE_NEWGROUNDS
         Events.logCompleteSong(currentSong.id, currentVariation);
@@ -3515,7 +3585,7 @@ class PlayState extends MusicBeatSubState
 
     #if FEATURE_NEWGROUNDS
     // Only award medals if we are LEGIT.
-    if (!isPracticeMode && !isBotPlayMode && !isChartingMode && currentSong.validScore)
+    if (!isPracticeMode && !isModifiedRun && !isChartingMode && currentSong.validScore)
     {
       // Award a medal for beating at least one song on any difficulty on a Friday.
       if (Date.now().getDay() == 5) Medals.award(FridayNight);
@@ -3565,7 +3635,7 @@ class PlayState extends MusicBeatSubState
 
       if (targetSongId == null)
       {
-        if (currentSong.validScore)
+        if (currentSong.validScore && !isModifiedRun)
         {
           var data = {
             score: PlayStatePlaylist.campaignScore,
