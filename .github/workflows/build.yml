@@ -26,9 +26,9 @@ jobs:
           - target: windows
             os: windows-2022
           - target: linux
-            os: ubuntu-22.04
+            os: ubuntu-24.04
           - target: android
-            os: ubuntu-22.04
+            os: ubuntu-24.04
     defaults:
       run:
         shell: bash
@@ -88,6 +88,8 @@ jobs:
 
       # The Git version of lime has no prebuilt native library, so it is built here.
       - name: Rebuild lime for this computer
+        # A failed compile thread can leave hxcpp hanging.
+        timeout-minutes: 45
         run: |
           haxelib run lime rebuild hxcpp
           haxelib run lime rebuild ${{ runner.os == 'Windows' && 'windows' || 'linux' }} -64 -release
