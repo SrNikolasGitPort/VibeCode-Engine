@@ -1462,6 +1462,10 @@ class Project extends HXProject
     {
       addAssetPath(folder, "assets/psych", "default", ["*"], exclude, shouldEmbed, "assets");
     }
+    for (week in 1...7)
+    {
+      addAssetPath('psych-assets/assets/base_game/week$week', 'assets/psych/week$week', "default", ["*"], exclude, shouldEmbed, "assets");
+    }
     addAssetPath("psych-assets/assets/fonts", "assets/psych/fonts", "default", ["*"], exclude, true, "assets");
 
     addAssetLibrary("shared", shouldEmbed, shouldPreload);

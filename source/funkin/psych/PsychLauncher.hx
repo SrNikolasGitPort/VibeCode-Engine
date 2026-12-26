@@ -67,13 +67,21 @@ class PsychLauncher
       var week:WeekData = WeekData.weeksLoaded.get(weekName);
       if (week == null || week.folder == null || week.folder == '') continue;
 
-      WeekData.setDirectoryFromWeek(week);
-      PlayState.storyWeek = index;
-      Difficulty.loadFromWeek(week);
-
-      for (song in week.songs)
+      // One broken mod should not take the whole freeplay down.
+      try
       {
-        songs.push({name: song[0], mod: week.folder, week: index, difficulties: Difficulty.list.copy()});
+        WeekData.setDirectoryFromWeek(week);
+        PlayState.storyWeek = index;
+        Difficulty.loadFromWeek(week);
+
+        for (song in week.songs)
+        {
+          songs.push({name: song[0], mod: week.folder, week: index, difficulties: Difficulty.list.copy()});
+        }
+      }
+      catch (e)
+      {
+        trace('[PSYCH] Could not read week $weekName of ${week.folder}: ${e.message}');
       }
     }
 
