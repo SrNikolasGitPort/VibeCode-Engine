@@ -24,7 +24,8 @@ import funkin.mobile.ui.FunkinBackButton;
 
 private typedef SongRow =
 {
-  var song:Song;
+  var ?song:Song;
+  var ?psych:funkin.psych.PsychLauncher.PsychSong;
   var variation:String;
   var levelId:Null<String>;
   var name:String;
@@ -74,6 +75,7 @@ class SongSelectState extends MusicBeatState
     add(background);
 
     collectSongs();
+    collectPsychSongs();
 
     var scoreBox = new FlxSprite(FlxG.width - 480, 0).makeGraphic(480, 112, FlxColor.BLACK);
     scoreBox.alpha = 0.6;
@@ -179,6 +181,29 @@ class SongSelectState extends MusicBeatState
     }
   }
 
+  function collectPsychSongs():Void
+  {
+    for (psych in funkin.psych.PsychLauncher.listSongs())
+    {
+      var label = new AtlasText(0, 0, psych.name, AtlasFont.BOLD);
+      var icon = new PixelatedIcon(0, 0);
+      icon.visible = false;
+      add(label);
+      add(icon);
+
+      rows.push({
+        psych: psych,
+        variation: Constants.DEFAULT_VARIATION,
+        levelId: null,
+        name: psych.name,
+        difficulties: psych.difficulties,
+        color: funkin.ui.Theme.DEEP,
+        label: label,
+        icon: icon
+      });
+    }
+  }
+
   function select(index:Int, instant:Bool = false):Void
   {
     if (rows.length == 0) return;
@@ -210,6 +235,13 @@ class SongSelectState extends MusicBeatState
   {
     var row:SongRow = rows[selected];
     var difficulty:String = currentDifficulty();
+    if (row.psych != null)
+    {
+      scoreText.text = 'PSYCH MOD: ${row.psych.mod}';
+      difficultyText.text = row.difficulties.length > 1 ? '< ${difficulty.toUpperCase()} >' : difficulty.toUpperCase();
+      return;
+    }
+
     var score = Save.instance.getSongScore(row.song.id, difficulty, row.variation);
 
     var accuracy:String = '-';
@@ -227,7 +259,7 @@ class SongSelectState extends MusicBeatState
   function preview():Void
   {
     var row:SongRow = rows[selected];
-    var data = row.song.getDifficulty(currentDifficulty(), row.variation);
+    var data = row.song?.getDifficulty(currentDifficulty(), row.variation);
     data?.playInst(0.8, '', true);
   }
 
@@ -235,6 +267,14 @@ class SongSelectState extends MusicBeatState
   {
     var row:SongRow = rows[selected];
     var difficulty:String = currentDifficulty();
+    if (row.psych != null)
+    {
+      leaving = true;
+      FunkinSound.playOnce(Paths.sound('confirmMenu'));
+      funkin.psych.PsychLauncher.play(row.psych, row.difficulties.indexOf(difficulty));
+      return;
+    }
+
     var data = row.song.getDifficulty(difficulty, row.variation);
     if (data == null) return;
 

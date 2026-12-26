@@ -1,0 +1,69 @@
+name: Psych check
+
+on:
+  push:
+    branches: [psych]
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: funkincrew/ci-haxe@v3.2.7
+        with:
+          haxe-version: 4.3.7
+
+      - name: Install native dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ libc6-dev libffi-dev libdbus-1-dev libudev-dev libgbm-dev \
+            libx11-dev libxi-dev libxext-dev libxinerama-dev libxrandr-dev libxcursor-dev libxss-dev \
+            libgl-dev libgl1-mesa-dev libglu1-mesa-dev libdrm-dev libasound2-dev libpulse-dev libvlc-dev libvlccore-dev \
+            libwayland-dev libwayland-bin wayland-protocols libxkbcommon-dev libegl1-mesa-dev \
+            libgles2-mesa-dev libdecor-0-dev libxtst-dev \
+            libpipewire-0.3-dev libspa-0.2-dev libibus-1.0-dev libjack-jackd2-dev libsndio-dev \
+            libxfixes-dev libxrender-dev libxkbcommon-x11-dev liburing-dev libfribidi-dev libthai-dev
+
+      - name: Cache haxelib dependencies
+        id: cache-haxelib
+        uses: actions/cache@v4
+        with:
+          path: .haxelib
+          key: check-haxelib-${{ hashFiles('hmm.json') }}
+
+      - name: Set up haxelib and hmm
+        run: |
+          haxelib fixrepo --global || true
+          haxelib --never --global install haxelib 4.1.0
+          haxelib --global set haxelib 4.1.0
+          haxelib --global remove haxelib git || true
+          haxelib --global remove hmm || true
+          haxelib --never --global git haxelib https://github.com/FunkinCrew/haxelib.git funkin-patches --skip-dependencies
+          haxelib --never --global git hmm https://github.com/FunkinCrew/hmm funkin-patches
+          [ -d .haxelib ] || haxelib --never newrepo
+
+      - name: Install dependencies
+        if: steps.cache-haxelib.outputs.cache-hit != 'true'
+        run: haxelib --global run hmm install -q
+
+      - name: Build hxcpp tool
+        run: cd .haxelib/hxcpp/git/tools/hxcpp && haxe compile.hxml
+
+      - name: Rebuild lime tools
+        timeout-minutes: 30
+        run: |
+          haxelib run lime rebuild hxcpp
+          haxelib run lime rebuild linux -64 -release
+
+      - name: Type check
+        run: |
+          haxelib run lime update linux -release > update.log 2>&1 || { tail -50 update.log; exit 1; }
+          haxelib run lime display linux -release > check.hxml
+          haxe check.hxml --no-output

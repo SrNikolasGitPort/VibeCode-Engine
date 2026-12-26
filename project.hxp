@@ -67,6 +67,11 @@ class Project extends HXProject
   static final SOURCE_DIR:String = "source";
 
   /**
+   * The Psych Engine gameplay, kept apart from the engine's own code.
+   */
+  static final PSYCH_DIR:String = "psych";
+
+  /**
    * The relative location of the templates folder.
    */
   static final TEMPLATES_DIR:String = "templates";
@@ -632,6 +637,7 @@ class Project extends HXProject
     // Tell Lime where to look for the game's source code.
     // If for some reason we have multiple source directories, we can add more entries here.
     this.sources.push(SOURCE_DIR);
+    this.sources.push(PSYCH_DIR);
 
     // Templates stuff
     this.templatePaths.push(TEMPLATES_DIR);
@@ -1303,6 +1309,16 @@ class Project extends HXProject
     addHaxelib('polymod'); // Modding framework
     addHaxelib('flixel-animate'); // Texture atlas rendering
 
+    // Psych Engine mods
+    addHaxelib('tjson');
+    addHaxelib('linc_luajit');
+    addHaxelib('hscript-iris');
+    for (flag in ['LUA_ALLOWED', 'HSCRIPT_ALLOWED', 'MODS_ALLOWED'])
+    {
+      setHaxedef(flag);
+    }
+    if ((isDesktop() || isMobile()) && FEATURE_VIDEO_PLAYBACK.isEnabled(this)) setHaxedef('VIDEOS_ALLOWED');
+
     addHaxelib('json2object'); // JSON parsing
     addHaxelib('jsonpath'); // JSON parsing
     addHaxelib('jsonpatch'); // JSON parsing
@@ -1440,6 +1456,13 @@ class Project extends HXProject
       removeAssetPath('assets/songs/$song');
       addAssetPath('assets/songs/$song', 'assets/songs/$song', "songs", ["*"], exclude, true, "assets");
     }
+
+    // Base files the Psych mods count on.
+    for (folder in ["psych-assets/assets/shared", "psych-assets/assets/base_game/shared"])
+    {
+      addAssetPath(folder, "assets/psych", "default", ["*"], exclude, shouldEmbed, "assets");
+    }
+    addAssetPath("psych-assets/assets/fonts", "assets/psych/fonts", "default", ["*"], exclude, true, "assets");
 
     addAssetLibrary("shared", shouldEmbed, shouldPreload);
     addAssetPath("assets/shared", "assets/shared", "shared", ["*"], exclude, shouldEmbed, "assets");
