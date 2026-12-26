@@ -15,7 +15,6 @@ import flixel.util.FlxSignal;
 import funkin.audio.FunkinSound;
 import funkin.ui.mainmenu.MainMenuState;
 import funkin.ui.MusicBeatState;
-import funkin.graphics.shaders.HSVShader;
 import funkin.input.Controls;
 #if FEATURE_NEWGROUNDS
 import funkin.api.newgrounds.NewgroundsClient;
@@ -57,21 +56,17 @@ class OptionsState extends MusicBeatState
 
     drumsBG = FunkinSound.load(Paths.music('offsetsLoop/drumsLoop'), 0, true, false, false, false);
 
-    var menuBG = new FlxSprite().loadGraphic(Paths.image('menuBG'));
-    var hsv = new HSVShader(-0.6, 0.9, 3.6);
-    menuBG.shader = hsv;
-    menuBG.setGraphicSize(Std.int(FlxG.width * 1.1));
-    menuBG.updateHitbox();
-    menuBG.screenCenter();
-    menuBG.scrollFactor.set(0, 0);
-    add(menuBG);
+    add(new funkin.ui.MenuBackground(0xFF5B2A6E));
 
     optionsCodex = new Codex<OptionsMenuPageName>(Options);
     add(optionsCodex);
 
     var options:OptionsMenu = optionsCodex.addPage(Options, new OptionsMenu());
     var preferences:PreferencesMenu = optionsCodex.addPage(Preferences, new PreferencesMenu());
-    var vibecode:VibeCodeMenu = optionsCodex.addPage(VibeCode, new VibeCodeMenu());
+    var graphics:GraphicsMenu = optionsCodex.addPage(Graphics, new GraphicsMenu());
+    #if mobile
+    var mobileMenu:MobileMenu = optionsCodex.addPage(Mobile, new MobileMenu());
+    #end
     var controls:ControlsMenu = optionsCodex.addPage(Controls, new ControlsMenu());
     #if FEATURE_LAG_ADJUSTMENT
     var offsets:OffsetMenu = optionsCodex.addPage(Offsets, new OffsetMenu());
@@ -86,7 +81,10 @@ class OptionsState extends MusicBeatState
       options.onExit.add(exitToMainMenu);
       controls.onExit.add(exitControls);
       preferences.onExit.add(optionsCodex.switchPage.bind(Options));
-      vibecode.onExit.add(optionsCodex.switchPage.bind(Options));
+      graphics.onExit.add(optionsCodex.switchPage.bind(Options));
+      #if mobile
+      mobileMenu.onExit.add(optionsCodex.switchPage.bind(Options));
+      #end
       #if FEATURE_LAG_ADJUSTMENT
       offsets.onExit.add(exitOffsets);
       #end
@@ -172,7 +170,10 @@ class OptionsMenu extends Page<OptionsMenuPageName>
     add(items = new TextMenuList());
 
     createItem('PREFERENCES', function() codex.switchPage(Preferences));
-    createItem('VIBECODE', function() codex.switchPage(VibeCode));
+    createItem('GRAPHICS', function() codex.switchPage(Graphics));
+    #if mobile
+    createItem('MOBILE', function() codex.switchPage(Mobile));
+    #end
     #if mobile
     if (ControlsHandler.hasExternalInputDevice)
     #end
@@ -357,7 +358,8 @@ enum abstract OptionsMenuPageName(String) to PageName
   public var Colors = 'colors';
   public var Mods = 'mods';
   public var Preferences = 'preferences';
-  public var VibeCode = 'vibecode';
+  public var Graphics = 'graphics';
+  public var Mobile = 'mobile';
   public var Offsets = 'offsets';
   public var SaveData = 'saveData';
 }

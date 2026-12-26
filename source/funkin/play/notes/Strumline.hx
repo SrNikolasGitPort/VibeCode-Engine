@@ -75,6 +75,10 @@ class Strumline extends FlxSpriteGroup
    * IE: Settings.noSplash
    */
   public var showNotesplash:Bool = true;
+  public var showHoldCover:Bool = true;
+  public var splashOpacity:Float = 1.0;
+  public var holdCoverOpacity:Float = 1.0;
+  public var noteGlow:Bool = true;
 
   /**
    * Whether this strumline is controlled by the player's inputs.
@@ -1062,7 +1066,8 @@ class Strumline extends FlxSpriteGroup
    */
   public function playConfirm(direction:NoteDirection):Void
   {
-    getByDirection(direction).playConfirm();
+    if (noteGlow) getByDirection(direction).playConfirm();
+    else if (isPlayer) getByDirection(direction).playPress();
 
     if (isPlayer) noteVibrations.noteStatuses[direction] = NoteStatus.confirm;
   }
@@ -1073,7 +1078,7 @@ class Strumline extends FlxSpriteGroup
    */
   public function holdConfirm(direction:NoteDirection):Void
   {
-    getByDirection(direction).holdConfirm();
+    if (noteGlow) getByDirection(direction).holdConfirm();
 
     if (isPlayer) noteVibrations.noteStatuses[direction] = NoteStatus.holdConfirm;
   }
@@ -1102,6 +1107,7 @@ class Strumline extends FlxSpriteGroup
     if (splash != null)
     {
       splash.play(direction);
+      splash.alpha = splashOpacity * noteOpacity;
 
       splash.x = this.x;
       splash.x += getXPos(direction);
@@ -1122,7 +1128,7 @@ class Strumline extends FlxSpriteGroup
    */
   public function playNoteHoldCover(holdNote:SustainTrail):Void
   {
-    if (!showNotesplash) return;
+    if (!showHoldCover) return;
     if (!noteStyle.isHoldNoteCoverEnabled()) return;
 
     var cover:NoteHoldCover = this.constructNoteHoldCover();
@@ -1134,7 +1140,7 @@ class Strumline extends FlxSpriteGroup
       cover.visible = true;
 
       cover.playStart();
-      cover.alpha = noteOpacity;
+      cover.alpha = holdCoverOpacity * noteOpacity;
 
       cover.x = this.x;
       cover.x += getXPos(holdNote.noteDirection);

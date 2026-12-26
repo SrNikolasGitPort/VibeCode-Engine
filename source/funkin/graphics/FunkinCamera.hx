@@ -41,6 +41,8 @@ using funkin.graphics.framebuffer.BitmapDataUtil;
 @:nullSafety @:access(openfl.display.DisplayObject) @:access(openfl.display.BitmapData) @:access(openfl.display3D.Context3D) @:access(openfl.display3D.textures.TextureBase) @:access(flixel.graphics.FlxGraphic) @:access(flixel.graphics.frames.FlxFrame) @:access(openfl.display.OpenGLRenderer) @:access(openfl.geom.ColorTransform)
 class FunkinCamera extends FlxCamera
 {
+  public static var shadersDisabled:Bool = false;
+
   /**
    * Whether or not the device supports the OpenGL extension `KHR_blend_equation_advanced`.
    * If `false`, a shader implementation will be used to render certain blend modes.
@@ -130,6 +132,9 @@ class FunkinCamera extends FlxCamera
   override function drawPixels(?frame:FlxFrame, ?pixels:BitmapData, matrix:FlxMatrix, ?transform:ColorTransform, ?blend:BlendMode, ?smoothing:Bool = false,
       ?shader:FlxShader):Void
   {
+    @:nullSafety(Off)
+    shader = filterShader(shader);
+
     var shouldUseShader:Bool = (!hasKhronosExtension && KHR_BLEND_MODES.contains(blend)) || SHADER_REQUIRED_BLEND_MODES.contains(blend);
 
     // Fallback to the shader implementation if the device doesn't support `KHR_blend_equation_advanced`, or if
@@ -217,9 +222,17 @@ class FunkinCamera extends FlxCamera
     }
   }
 
+  inline function filterShader(shader:Null<FlxShader>):Null<FlxShader>
+  {
+    return (shadersDisabled && shader != _blendShader) ? null : shader;
+  }
+
   override function startQuadBatch(graphic:FlxGraphic, colored:Bool, hasColorOffsets:Bool = false, ?blend:BlendMode, smooth:Bool = false,
       ?shader:FlxShader):FlxDrawQuadsItem
   {
+    @:nullSafety(Off)
+    shader = filterShader(shader);
+
     // Can't batch complex non-coherent blends, so always force a new batch
     if (hasKhronosExtension && !(OpenGLRenderer.__coherentBlendsSupported ?? false) && KHR_BLEND_MODES.contains(blend))
     {

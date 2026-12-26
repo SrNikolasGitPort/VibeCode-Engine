@@ -10,6 +10,7 @@ import flixel.group.FlxSpriteGroup.FlxTypedSpriteGroup;
 import flixel.math.FlxPoint;
 import funkin.ui.AtlasText.AtlasFont;
 import funkin.ui.Page;
+import funkin.GameplayPreferences;
 import funkin.graphics.FunkinCamera;
 import funkin.graphics.FunkinSprite;
 import funkin.ui.TextMenuList.TextMenuItem;
@@ -108,6 +109,8 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
    */
   function createPrefItems():Void
   {
+    createGameplayItems();
+
     #if FEATURE_NAUGHTYNESS
     createPrefItemCheckbox('Naughtyness', 'When enabled, raunchy content (such as swearing, etc.) is displayed.', function(value:Bool):Void
     {
@@ -237,6 +240,59 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
       Preferences.enabledDiscordRPC = value;
     }, Preferences.enabledDiscordRPC);
     #end
+  }
+
+  function createGameplayItems():Void
+  {
+    createPrefItemEnum('Ghost Tapping', 'Pressing with no note nearby. Off: penalized. Between Turns: free when it is not your turn. On: never.', [
+      "Off" => "Off",
+      "Between Turns" => "Between Turns",
+      "On" => "On"
+    ], function(key:String, value:String):Void
+    {
+      GameplayPreferences.ghostTapping = value;
+    }, GameplayPreferences.ghostTapping);
+    createPrefItemCheckbox('Botplay', 'The game plays itself. Scores are not saved.', function(value:Bool):Void
+    {
+      GameplayPreferences.botplay = value;
+    }, GameplayPreferences.botplay);
+    createPrefItemCheckbox('Middlescroll', "Your notes are centered and the opponent's are hidden.", function(value:Bool):Void
+    {
+      GameplayPreferences.middlescroll = value;
+    }, GameplayPreferences.middlescroll);
+    createPrefItemNumber('Scroll Speed', "Multiplies each chart's scroll speed.", function(value:Float):Void
+    {
+      GameplayPreferences.scrollSpeed = value;
+    }, formatMultiplier, GameplayPreferences.scrollSpeed, 0.5, 3.0, 0.05, 2);
+    createPrefItemNumber('Song Speed', 'Plays songs slower or faster. Scores are only saved at 1x.', function(value:Float):Void
+    {
+      GameplayPreferences.songSpeed = value;
+    }, formatMultiplier, GameplayPreferences.songSpeed, 0.5, 2.0, 0.05, 2);
+    createPrefItemPercentage('Opponent Notes', "Opacity of the opponent's notes.", function(value:Int):Void
+    {
+      GameplayPreferences.opponentNotesOpacity = value;
+    }, GameplayPreferences.opponentNotesOpacity);
+    createPrefItemPercentage('Hit Sound', 'Volume of the sound played when you hit a note. 0% turns it off.', function(value:Int):Void
+    {
+      GameplayPreferences.hitSoundVolume = value;
+    }, GameplayPreferences.hitSoundVolume);
+    createPrefItemCheckbox('Detailed Score', 'Shows misses, accuracy and combo rating with the score.', function(value:Bool):Void
+    {
+      GameplayPreferences.detailedScore = value;
+    }, GameplayPreferences.detailedScore);
+    createPrefItemCheckbox('Judgement Counter', 'Shows a counter for each judgement during songs.', function(value:Bool):Void
+    {
+      GameplayPreferences.judgementCounter = value;
+    }, GameplayPreferences.judgementCounter);
+    createPrefItemCheckbox('Song Time Bar', 'Shows the elapsed and total song time.', function(value:Bool):Void
+    {
+      GameplayPreferences.songTimeBar = value;
+    }, GameplayPreferences.songTimeBar);
+  }
+
+  function formatMultiplier(value:Float):String
+  {
+    return '${value}x';
   }
 
   override function update(elapsed:Float):Void

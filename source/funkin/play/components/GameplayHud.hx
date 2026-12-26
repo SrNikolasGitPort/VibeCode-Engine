@@ -8,13 +8,13 @@ import flixel.ui.FlxBar;
 import flixel.util.FlxColor;
 import flixel.util.FlxStringUtil;
 import funkin.Highscore;
-import funkin.VibeCodePreferences;
+import funkin.GameplayPreferences;
 import funkin.ui.FullScreenScaleMode;
 
 /**
- * HUD elements added by VibeCode Engine: the judgement counter and the song time bar.
+ * Judgement counter and song time bar.
  */
-class VibeCodeHud extends FlxGroup
+class GameplayHud extends FlxGroup
 {
   static final TIME_BAR_HEIGHT:Int = 6;
 
@@ -29,7 +29,7 @@ class VibeCodeHud extends FlxGroup
   {
     super();
 
-    if (VibeCodePreferences.judgementCounter)
+    if (GameplayPreferences.judgementCounter)
     {
       var counter:FlxBitmapText = createText();
       counter.x = FullScreenScaleMode.gameNotchSize.x + 16;
@@ -38,7 +38,7 @@ class VibeCodeHud extends FlxGroup
       judgementText = counter;
     }
 
-    if (VibeCodePreferences.songTimeBar)
+    if (GameplayPreferences.songTimeBar)
     {
       // It sits on the same edge of the screen as the health bar, away from the notes.
       var barY:Float = isDownscroll ? 0 : FlxG.height - TIME_BAR_HEIGHT;

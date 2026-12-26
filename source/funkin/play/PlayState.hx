@@ -40,8 +40,8 @@ import funkin.play.character.BaseCharacter;
 import funkin.data.character.CharacterData.CharacterDataParser;
 import funkin.play.components.HealthIcon;
 import funkin.play.components.PopUpStuff;
-import funkin.play.components.VibeCodeHud;
-import funkin.VibeCodePreferences;
+import funkin.play.components.GameplayHud;
+import funkin.GameplayPreferences;
 import funkin.play.components.Subtitles;
 import funkin.play.cutscene.dialogue.Conversation;
 import funkin.play.cutscene.VideoCutscene;
@@ -554,10 +554,7 @@ class PlayState extends MusicBeatSubState
    */
   var scoreText:FlxBitmapText;
 
-  /**
-   * HUD elements added by VibeCode Engine.
-   */
-  var vibeCodeHud:Null<VibeCodeHud> = null;
+  var gameplayHud:Null<GameplayHud> = null;
 
   /**
    * How many times the combo was broken in this run. Used by the detailed score.
@@ -772,11 +769,11 @@ class PlayState extends MusicBeatSubState
     if (params.targetVariation != null) currentVariation = params.targetVariation;
     if (params.targetInstrumental != null) currentInstrumental = params.targetInstrumental;
     isPracticeMode = params.practiceMode ?? false;
-    isBotPlayMode = (params.botPlayMode ?? false) || VibeCodePreferences.botplay;
+    isBotPlayMode = (params.botPlayMode ?? false) || GameplayPreferences.botplay;
     isPlaytestResults = params.playtestResults ?? false;
     isMinimalMode = params.minimalMode ?? false;
     startTimestamp = params.startTimestamp ?? 0.0;
-    playbackRate = params.playbackRate ?? VibeCodePreferences.songSpeed;
+    playbackRate = params.playbackRate ?? GameplayPreferences.songSpeed;
     overrideMusic = params.overrideMusic ?? false;
     previousCameraFollowPoint = params.cameraFollowPoint;
     mirrorSongData = params.mirrored ?? false;
@@ -817,10 +814,18 @@ class PlayState extends MusicBeatSubState
     // Strumlines
     playerStrumline = new Strumline(noteStyle, !isBotPlayMode, currentChart?.scrollSpeed);
     opponentStrumline = new Strumline(noteStyle, false, currentChart?.scrollSpeed);
-    playerStrumline.scrollSpeedMultiplier = VibeCodePreferences.scrollSpeed;
-    opponentStrumline.scrollSpeedMultiplier = VibeCodePreferences.scrollSpeed;
-    playerStrumline.showNotesplash = VibeCodePreferences.noteSplashes;
-    opponentStrumline.showNotesplash = VibeCodePreferences.noteSplashes;
+    playerStrumline.scrollSpeedMultiplier = GameplayPreferences.scrollSpeed;
+    opponentStrumline.scrollSpeedMultiplier = GameplayPreferences.scrollSpeed;
+    for (strumline in [playerStrumline, opponentStrumline])
+    {
+      strumline.showNotesplash = GameplayPreferences.noteSplashes;
+      strumline.splashOpacity = GameplayPreferences.noteSplashOpacity / 100;
+      strumline.showHoldCover = GameplayPreferences.holdCovers;
+      strumline.holdCoverOpacity = GameplayPreferences.holdCoverOpacity / 100;
+    }
+    playerStrumline.noteGlow = GameplayPreferences.playerNoteGlow;
+    opponentStrumline.noteGlow = GameplayPreferences.opponentNoteGlow;
+    FunkinCamera.shadersDisabled = !GameplayPreferences.shaders;
 
     // Healthbar
     healthBarBG = FunkinSprite.create(0, 0, 'healthBar');
@@ -1046,13 +1051,21 @@ class PlayState extends MusicBeatSubState
 
   override public function update(elapsed:Float):Void
   {
+    if (FunkinCamera.shadersDisabled)
+    {
+      for (camera in FlxG.cameras.list)
+      {
+        camera.filtersEnabled = false;
+      }
+    }
+
     if (criticalFailure) return;
 
     super.update(elapsed);
 
     updateHealthBar();
     updateScoreText();
-    vibeCodeHud?.refresh(Conductor.instance.songPosition, (!startingSong && FlxG.sound.music != null) ? FlxG.sound.music.length : 0);
+    gameplayHud?.refresh(Conductor.instance.songPosition, (!startingSong && FlxG.sound.music != null) ? FlxG.sound.music.length : 0);
 
     // Handle restarting the song when needed (player death or pressing Retry)
     if (needsReset)
@@ -1946,6 +1959,7 @@ class PlayState extends MusicBeatSubState
 
   override public function destroy():Void
   {
+    FunkinCamera.shadersDisabled = false;
     performCleanup();
 
     #if mobile
@@ -2042,11 +2056,11 @@ class PlayState extends MusicBeatSubState
     healthBarBG.cameras = [camHUD];
     scoreText.cameras = [camHUD];
 
-    final hud:VibeCodeHud = new VibeCodeHud(isDownscroll);
+    final hud:GameplayHud = new GameplayHud(isDownscroll);
     hud.cameras = [camHUD];
     hud.zIndex = 802;
     add(hud);
-    vibeCodeHud = hud;
+    gameplayHud = hud;
 
     // Create subtitles if they are enabled.
     if (Preferences.subtitles)
@@ -2300,11 +2314,11 @@ class PlayState extends MusicBeatSubState
   }
 
   /**
-   * Applies the VibeCode Engine strumline options: middlescroll and opponent opacity.
+   * Applies middlescroll and opponent opacity.
    */
   function applyStrumlinePreferences():Void
   {
-    var useMiddlescroll:Bool = VibeCodePreferences.middlescroll;
+    var useMiddlescroll:Bool = GameplayPreferences.middlescroll;
     #if mobile
     // The arrows control scheme already centers the player's notes.
     if (Preferences.controlsScheme == FunkinHitboxControlSchemes.Arrows && !ControlsHandler.hasExternalInputDevice) useMiddlescroll = false;
@@ -2318,7 +2332,7 @@ class PlayState extends MusicBeatSubState
       comboPopUps.setOffsets(390, 0);
     }
 
-    opponentStrumline.noteOpacity = VibeCodePreferences.opponentNotesOpacity / 100;
+    opponentStrumline.noteOpacity = GameplayPreferences.opponentNotesOpacity / 100;
   }
 
   /**
@@ -2795,7 +2809,7 @@ class PlayState extends MusicBeatSubState
      */
   function updateScoreText():Void
   {
-    final detailed:Bool = VibeCodePreferences.detailedScore;
+    final detailed:Bool = GameplayPreferences.detailedScore;
     var line:String = 'Bot Play Enabled';
 
     // TODO: Add functionality for modules to update the score text.
@@ -2804,7 +2818,7 @@ class PlayState extends MusicBeatSubState
       final SHOW_DECIMALS:Bool = false;
       final COMMA_SEPARATED:Bool = true;
       line = 'Score: ${FlxStringUtil.formatMoney(songScore, SHOW_DECIMALS, COMMA_SEPARATED)}';
-      if (detailed) line = VibeCodeHud.detailedScore(line, comboBreaks);
+      if (detailed) line = GameplayHud.detailedScore(line, comboBreaks);
     }
 
     if (playbackRate != 1.0) line += ' [${FlxMath.roundDecimal(playbackRate, 2)}x]';
@@ -3107,7 +3121,7 @@ class PlayState extends MusicBeatSubState
 
       var notesInDirection:Array<NoteSprite> = notesByDirection[input.noteDirection];
 
-      final penalizeEmptyPress:Bool = switch (VibeCodePreferences.ghostTapping)
+      final penalizeEmptyPress:Bool = switch (GameplayPreferences.ghostTapping)
       {
         case 'On': false;
         case 'Between Turns': !playerStrumline.mayGhostTap();
@@ -3165,7 +3179,7 @@ class PlayState extends MusicBeatSubState
 
   function playHitSound():Void
   {
-    final volume:Int = VibeCodePreferences.hitSoundVolume;
+    final volume:Int = GameplayPreferences.hitSoundVolume;
     if (volume > 0) FunkinSound.playOnce(Paths.sound('chartingSounds/hitNotePlayer'), volume / 100);
   }
 
