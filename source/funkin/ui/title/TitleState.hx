@@ -58,8 +58,12 @@ class TitleState extends MusicBeatState
     bop = Math.max(0, bop - elapsed * 4);
 
     var lift:Float = bop * 12;
-    top.setPosition((FlxG.width - top.width) / 2, 220 - lift);
-    bottom.setPosition((FlxG.width - bottom.width) / 2, 310 + lift);
+    // Both words fly in from off screen when the title opens.
+    var away:Float = Math.pow(1 - Math.min(1, time / 0.8), 3) * 600;
+    top.setPosition((FlxG.width - top.width) / 2, 220 - lift - away);
+    bottom.setPosition((FlxG.width - bottom.width) / 2, 310 + lift + away);
+    top.angle = Math.sin(time * 1.6) * 2;
+    bottom.angle = -top.angle;
     prompt.alpha = 0.6 + Math.sin(time * 4) * 0.4;
 
     if (!leaving && (controls.ACCEPT_P || TouchUtil.justReleased))

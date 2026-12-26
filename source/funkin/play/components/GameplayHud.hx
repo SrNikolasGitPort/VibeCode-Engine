@@ -1,61 +1,107 @@
 package funkin.play.components;
 
+import flixel.FlxSprite;
 import flixel.group.FlxGroup;
 import flixel.math.FlxMath;
 import flixel.text.FlxBitmapFont;
 import flixel.text.FlxBitmapText;
-import flixel.ui.FlxBar;
+import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
 import flixel.util.FlxStringUtil;
 import funkin.Highscore;
 import funkin.GameplayPreferences;
 import funkin.ui.FullScreenScaleMode;
+import funkin.ui.Theme;
 
 /**
- * Judgement counter and song time bar.
+ * Judgement counter and song timer.
  */
 class GameplayHud extends FlxGroup
 {
-  static final TIME_BAR_HEIGHT:Int = 6;
+  static final BAR_WIDTH:Int = 420;
+  static final BAR_HEIGHT:Int = 24;
+  static final BORDER:Int = 4;
+  static final LINE_HEIGHT:Int = 26;
+  static final JUDGEMENT_COLORS:Array<FlxColor> = [0xFF9BE4FF, 0xFFA8F5B0, 0xFFFFD98A, 0xFFFFA48A, 0xFFFF6B7D, 0xFFFFFFFF];
 
-  var judgementText:Null<FlxBitmapText>;
-  var timeBar:Null<FlxBar>;
+  var judgementTexts:Array<FlxBitmapText> = [];
+  var judgementValues:Array<Int> = [-1, -1, -1, -1, -1, -1];
+  var timeTrack:Null<FlxSprite>;
+  var timeFill:Null<FlxSprite>;
   var timeText:Null<FlxBitmapText>;
+  var turnTween:Null<FlxTween>;
+  var playerTurn:Null<Bool>;
+  var shownSecond:Int = -1;
 
-  /**
-   * @param isDownscroll Whether the health bar is at the top of the screen.
-   */
-  public function new(isDownscroll:Bool)
+  public function new()
   {
     super();
 
-    if (GameplayPreferences.judgementCounter)
-    {
-      var counter:FlxBitmapText = createText();
-      counter.x = FullScreenScaleMode.gameNotchSize.x + 16;
-      counter.y = FlxG.height / 2 - 54;
-      add(counter);
-      judgementText = counter;
-    }
+    if (GameplayPreferences.judgementCounter) createJudgementPanel();
+    if (GameplayPreferences.songTimeBar) createTimeBar();
+  }
 
-    if (GameplayPreferences.songTimeBar)
-    {
-      // It sits on the same edge of the screen as the health bar, away from the notes.
-      var barY:Float = isDownscroll ? 0 : FlxG.height - TIME_BAR_HEIGHT;
-      var bar:FlxBar = new FlxBar(0, barY, LEFT_TO_RIGHT, FlxG.width, TIME_BAR_HEIGHT, null, '', 0, 1);
-      bar.createFilledBar(0xFF202020, 0xFF31B0D1);
-      bar.numDivisions = FlxG.width;
-      bar.scrollFactor.set();
-      bar.value = 0;
-      add(bar);
-      timeBar = bar;
+  function createJudgementPanel():Void
+  {
+    var x:Float = FullScreenScaleMode.gameNotchSize.x + 12;
+    var height:Int = LINE_HEIGHT * JUDGEMENT_COLORS.length + 16;
+    var y:Float = (FlxG.height - height) / 2;
 
-      var label:FlxBitmapText = createText();
-      label.x = FullScreenScaleMode.gameNotchSize.x + 10;
-      label.y = isDownscroll ? TIME_BAR_HEIGHT + 4 : FlxG.height - TIME_BAR_HEIGHT - 22;
-      add(label);
-      timeText = label;
+    add(createBox(x, y, 168, height, 0x9914263A));
+    add(createBox(x, y, 5, height, Theme.BABY_BLUE));
+
+    for (index => color in JUDGEMENT_COLORS)
+    {
+      var line:FlxBitmapText = createText();
+      line.color = color;
+      line.setPosition(x + 16, y + 10 + index * LINE_HEIGHT);
+      judgementTexts.push(line);
+      add(line);
     }
+  }
+
+  function createTimeBar():Void
+  {
+    var x:Float = (FlxG.width - BAR_WIDTH) / 2;
+
+    var track:FlxSprite = createBox(x, 0, BAR_WIDTH, BAR_HEIGHT, 0xCC14263A);
+    add(track);
+    timeTrack = track;
+
+    var fill:FlxSprite = createBox(x + BORDER, BORDER, 1, BAR_HEIGHT - BORDER * 2, FlxColor.WHITE);
+    fill.color = Theme.BABY_BLUE;
+    fill.scale.x = 0;
+    add(fill);
+    timeFill = fill;
+
+    var label:FlxBitmapText = createText();
+    add(label);
+    timeText = label;
+
+    visibleTimeBar(false);
+  }
+
+  /**
+   * Moves the song timer. It is always centered horizontally.
+   */
+  public function placeTimeBar(y:Float):Void
+  {
+    if (timeTrack == null || timeFill == null || timeText == null) return;
+    timeTrack.y = y;
+    timeFill.y = y + BORDER;
+    timeText.y = y + 3;
+  }
+
+  /**
+   * Tints the song timer with the color of whoever is singing now.
+   */
+  public function setTurn(isPlayer:Bool, color:() -> FlxColor):Void
+  {
+    if (playerTurn == isPlayer || timeFill == null) return;
+    playerTurn = isPlayer;
+
+    turnTween?.cancel();
+    turnTween = FlxTween.color(timeFill, 0.25, timeFill.color, color());
   }
 
   /**
@@ -64,22 +110,56 @@ class GameplayHud extends FlxGroup
    */
   public function refresh(songPosition:Float, songLength:Float):Void
   {
-    if (judgementText != null) judgementText.text = judgementLines();
+    refreshJudgements();
 
-    if (timeBar != null && timeText != null)
+    if (timeFill == null || timeText == null) return;
+
+    visibleTimeBar(songLength > 0);
+    if (songLength <= 0) return;
+
+    var position:Float = FlxMath.bound(songPosition, 0, songLength);
+    var width:Float = (BAR_WIDTH - BORDER * 2) * (position / songLength);
+    timeFill.scale.x = width;
+    timeFill.updateHitbox();
+    timeFill.scale.y = BAR_HEIGHT - BORDER * 2;
+
+    var second:Int = Std.int(position / 1000);
+    if (second == shownSecond) return;
+    shownSecond = second;
+    timeText.text = '${FlxStringUtil.formatTime(second)} / ${FlxStringUtil.formatTime(songLength / 1000)}';
+    timeText.x = (FlxG.width - timeText.width) / 2;
+  }
+
+  function refreshJudgements():Void
+  {
+    if (judgementTexts.length == 0) return;
+
+    var tallies = Highscore.tallies;
+    var values:Array<Int> = [tallies.sick, tallies.good, tallies.bad, tallies.shit, tallies.missed, tallies.combo];
+
+    for (index => value in values)
     {
-      if (songLength > 0)
+      if (judgementValues[index] == value) continue;
+      judgementValues[index] = value;
+
+      var name:String = switch (index)
       {
-        var position:Float = FlxMath.bound(songPosition, 0, songLength);
-        timeBar.value = position / songLength;
-        timeText.text = '${FlxStringUtil.formatTime(position / 1000)} / ${FlxStringUtil.formatTime(songLength / 1000)}';
-      }
-      else
-      {
-        timeBar.value = 0;
-        timeText.text = '';
-      }
+        case 0: 'Sick';
+        case 1: 'Good';
+        case 2: 'Bad';
+        case 3: Preferences.naughtyness ? 'Shit' : 'Awful';
+        case 4: 'Miss';
+        default: 'Combo';
+      };
+      judgementTexts[index].text = '$name: $value';
     }
+  }
+
+  function visibleTimeBar(value:Bool):Void
+  {
+    if (timeTrack != null) timeTrack.visible = value;
+    if (timeFill != null) timeFill.visible = value;
+    if (timeText != null) timeText.visible = value;
   }
 
   /**
@@ -102,12 +182,15 @@ class GameplayHud extends FlxGroup
     return '$scoreLine | Misses: ${tallies.missed} | Accuracy: $accuracy% [$rating]';
   }
 
-  static function judgementLines():String
+  static function createBox(x:Float, y:Float, width:Int, height:Int, color:FlxColor):FlxSprite
   {
-    var tallies = Highscore.tallies;
-    var shitName:String = Preferences.naughtyness ? 'Shit' : 'Awful';
-
-    return 'Sick: ${tallies.sick}\nGood: ${tallies.good}\nBad: ${tallies.bad}\n$shitName: ${tallies.shit}\nMiss: ${tallies.missed}\nCombo: ${tallies.combo}';
+    var box = new FlxSprite(x, y).makeGraphic(1, 1, FlxColor.WHITE);
+    box.scale.set(width, height);
+    box.updateHitbox();
+    box.color = color.to24Bit();
+    box.alpha = color.alphaFloat;
+    box.scrollFactor.set();
+    return box;
   }
 
   static function createText():FlxBitmapText

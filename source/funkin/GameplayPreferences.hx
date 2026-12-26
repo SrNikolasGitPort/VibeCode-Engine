@@ -122,7 +122,7 @@ class GameplayPreferences
 
   static function get_judgementCounter():Bool
   {
-    return Save?.instance?.options?.gameplay?.judgementCounter ?? false;
+    return Save?.instance?.options?.gameplay?.judgementCounter ?? true;
   }
 
   static function set_judgementCounter(value:Bool):Bool

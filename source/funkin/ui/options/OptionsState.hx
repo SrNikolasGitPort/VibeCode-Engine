@@ -56,7 +56,7 @@ class OptionsState extends MusicBeatState
 
     drumsBG = FunkinSound.load(Paths.music('offsetsLoop/drumsLoop'), 0, true, false, false, false);
 
-    add(new funkin.ui.MenuBackground(0xFF5B2A6E));
+    add(new funkin.ui.MenuBackground(funkin.ui.Theme.PERIWINKLE));
 
     optionsCodex = new Codex<OptionsMenuPageName>(Options);
     add(optionsCodex);

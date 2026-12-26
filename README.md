@@ -17,6 +17,19 @@ Partidas com Botplay ou velocidade de música diferente de 1x não salvam record
 A engine usa seu próprio save e nome de pacote, então pode ficar instalada junto do jogo oficial.
 Newgrounds, anúncios e compras do jogo oficial ficam desativados.
 
+- Tema em degradê azul bebê, menus animados e ícone próprio.
+- HUD novo: tempo da música centralizado junto das setas, na cor de quem está cantando, contador de julgamentos na vertical e barra de vida com as cores dos personagens.
+- Hitbox simples, sem degradê.
+
+## Mods no Android
+
+Na primeira abertura o jogo pede acesso aos arquivos e cria a pasta `.VBEngine` no armazenamento:
+
+- `.VBEngine/mods/`: um mod por pasta.
+- `.VBEngine/assets/`: arquivos aqui substituem os do jogo que tiverem o mesmo caminho.
+
+A pasta começa com ponto, então ligue "mostrar arquivos ocultos" no seu gerenciador de arquivos.
+
 ## Baixar
 
 Em **Actions > Build VibeCode Engine**, abra a execução mais recente que passou e baixe o arquivo em *Artifacts*

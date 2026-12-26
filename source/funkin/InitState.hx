@@ -68,6 +68,14 @@ class InitState extends FlxState
    */
   override public function create():Void
   {
+    #if android
+    if (!funkin.external.android.StorageUtil.hasAccess())
+    {
+      FlxG.switchState(() -> new funkin.ui.storage.StoragePermissionState());
+      return;
+    }
+    #end
+
     // Setup a bunch of important Flixel stuff.
     setupShit();
 

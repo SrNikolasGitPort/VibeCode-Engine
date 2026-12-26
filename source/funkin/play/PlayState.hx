@@ -40,6 +40,7 @@ import funkin.play.character.BaseCharacter;
 import funkin.data.character.CharacterData.CharacterDataParser;
 import funkin.play.components.HealthIcon;
 import funkin.play.components.PopUpStuff;
+import funkin.play.components.CharacterColor;
 import funkin.play.components.GameplayHud;
 import funkin.GameplayPreferences;
 import funkin.play.components.Subtitles;
@@ -917,6 +918,7 @@ class PlayState extends MusicBeatSubState
     }
     initStrumlines();
     initPopups();
+    applyCharacterColors();
 
     #if mobile
     if (!ControlsHandler.hasExternalInputDevice)
@@ -2056,7 +2058,7 @@ class PlayState extends MusicBeatSubState
     healthBarBG.cameras = [camHUD];
     scoreText.cameras = [camHUD];
 
-    final hud:GameplayHud = new GameplayHud(isDownscroll);
+    final hud:GameplayHud = new GameplayHud();
     hud.cameras = [camHUD];
     hud.zIndex = 802;
     add(hud);
@@ -2308,6 +2310,10 @@ class PlayState extends MusicBeatSubState
     #end
 
     applyStrumlinePreferences();
+
+    // The timer goes right under the arrows, or right over them when they sit at the bottom.
+    final arrowsAtBottom:Bool = playerStrumline.y > FlxG.height / 2;
+    gameplayHud?.placeTimeBar(arrowsAtBottom ? playerStrumline.y - 34 : playerStrumline.y + Strumline.STRUMLINE_SIZE + 16);
 
     playerStrumline.fadeInArrows();
     opponentStrumline.fadeInArrows();
@@ -2807,8 +2813,34 @@ class PlayState extends MusicBeatSubState
   /**
      * Updates the position and contents of the score display.
      */
+  function playerColor():FlxColor
+  {
+    final iconId:String = currentStage?.getBoyfriend()?.getHealthIconId() ?? 'bf';
+    return CharacterColor.fromIcon(iconId, Constants.COLOR_HEALTH_BAR_GREEN);
+  }
+
+  function opponentColor():FlxColor
+  {
+    final iconId:String = currentStage?.getDad()?.getHealthIconId() ?? 'dad';
+    return CharacterColor.fromIcon(iconId, Constants.COLOR_HEALTH_BAR_RED);
+  }
+
+  function applyCharacterColors():Void
+  {
+    if (isMinimalMode) return;
+    healthBar.createFilledBar(opponentColor(), playerColor());
+    healthBar.updateBar();
+  }
+
+  var scoreTextKey:String = '';
+
   function updateScoreText():Void
   {
+    // Building the line is wasted work on the frames where nothing changed.
+    final key:String = '${songScore},${comboBreaks},${Highscore.tallies.sick},${Highscore.tallies.good},${Highscore.tallies.bad},${Highscore.tallies.shit},${Highscore.tallies.missed},$isBotPlayMode,$playbackRate';
+    if (key == scoreTextKey) return;
+    scoreTextKey = key;
+
     final detailed:Bool = GameplayPreferences.detailedScore;
     var line:String = 'Bot Play Enabled';
 
@@ -2824,8 +2856,7 @@ class PlayState extends MusicBeatSubState
     if (playbackRate != 1.0) line += ' [${FlxMath.roundDecimal(playbackRate, 2)}x]';
 
     scoreText.text = line;
-    // The detailed line is much longer than the classic one, so keep it centered.
-    if (detailed) scoreText.x = (FlxG.width - scoreText.width) / 2;
+    scoreText.x = (FlxG.width - scoreText.width) / 2;
   }
 
   /**
@@ -2896,6 +2927,7 @@ class PlayState extends MusicBeatSubState
         // Command the opponent to hit the note on time.
         // NOTE: This is what handles the strumline and cleaning up the note itself!
         opponentStrumline.hitNote(note);
+        gameplayHud?.setTurn(false, opponentColor);
 
         if (note.holdNoteSprite != null)
         {
@@ -3107,11 +3139,16 @@ class PlayState extends MusicBeatSubState
     var notesByDirection:Array<Array<NoteSprite>> = [[], [], [], []];
 
     for (note in notesInRange) notesByDirection[note.direction].push(note);
+    // The note closest to leaving the window goes first.
+    for (list in notesByDirection) if (list.length > 1) list.sort((a, b) -> a.strumTime < b.strumTime ? -1 : (a.strumTime > b.strumTime ? 1 : 0));
 
     while (inputPressQueue.length > 0)
     {
       var input:Null<PreciseInputEvent> = inputPressQueue.shift();
       if (input == null) continue;
+
+      // A key let go before this press has to be released first, or the new hold gets dropped.
+      releaseInputs(input.timestamp);
 
       // Whether this direction is already held by another key.
       playerStrumline.pressKey(input.noteDirection, input.keyCode);
@@ -3136,7 +3173,6 @@ class PlayState extends MusicBeatSubState
 
         // Play the strumline animation.
         playerStrumline.playPress(input.noteDirection);
-        trace('PENALTY Score: ${songScore}');
       }
     else if (notesInDirection.length == 0)
     {
@@ -3144,7 +3180,6 @@ class PlayState extends MusicBeatSubState
 
       // Play the strumline animation.
       playerStrumline.playPress(input.noteDirection);
-      trace('NO PENALTY Score: ${songScore}');
     }
     else
     {
@@ -3163,8 +3198,20 @@ class PlayState extends MusicBeatSubState
     }
     }
 
+    releaseInputs(null);
+
+    playerStrumline.noteVibrations.tryNoteVibration();
+  }
+
+  /**
+   * Handles queued releases, up to the given time or all of them.
+   */
+  function releaseInputs(before:Null<Int64>):Void
+  {
     while (inputReleaseQueue.length > 0)
     {
+      if (before != null && inputReleaseQueue[0].timestamp > before) return;
+
       var input:Null<PreciseInputEvent> = inputReleaseQueue.shift();
       if (input == null) continue;
 
@@ -3173,8 +3220,6 @@ class PlayState extends MusicBeatSubState
 
       playerStrumline.releaseKey(input.noteDirection, input.keyCode);
     }
-
-    playerStrumline.noteVibrations.tryNoteVibration();
   }
 
   function playHitSound():Void
@@ -3185,6 +3230,8 @@ class PlayState extends MusicBeatSubState
 
   function goodNoteHit(note:NoteSprite, input:PreciseInputEvent):Void
   {
+    gameplayHud?.setTurn(true, playerColor);
+
     // Calculate the input latency (do this as late as possible).
     // trace('Compare: ${PreciseInputManager.getCurrentTimestamp()} - ${input.timestamp}');
     var inputLatencyNs:Int64 = PreciseInputManager.getCurrentTimestamp() - input.timestamp;

@@ -6,6 +6,7 @@ import flixel.util.FlxColor;
 import funkin.audio.FunkinSound;
 import funkin.ui.AtlasText;
 import funkin.ui.MenuBackground;
+import funkin.ui.Theme;
 import funkin.ui.freeplay.SongSelectState;
 import funkin.ui.story.StoryMenuState;
 import funkin.ui.title.TitleState;
@@ -37,6 +38,8 @@ class MainMenuState extends MusicBeatState
   var background:MenuBackground;
   var marker:FlxSprite;
   var description:FlxText;
+  var logo:AtlasText;
+  var time:Float = 0;
   var selected:Int = 0;
   var leaving:Bool = false;
 
@@ -62,25 +65,25 @@ class MainMenuState extends MusicBeatState
       {
         name: 'Story Mode',
         description: 'Play the weeks in order.',
-        color: 0xFF2B2D6E,
+        color: Theme.BABY_BLUE,
         open: () -> FlxG.switchState(() -> new StoryMenuState())
       },
       {
         name: 'Freeplay',
         description: 'Pick any song.',
-        color: 0xFF1F5E6B,
+        color: Theme.AQUA,
         open: () -> FlxG.switchState(() -> new SongSelectState())
       },
       {
         name: 'Options',
         description: 'Gameplay, graphics and controls.',
-        color: 0xFF5B2A6E,
+        color: Theme.PERIWINKLE,
         open: () -> FlxG.switchState(() -> new funkin.ui.options.OptionsState())
       },
       {
         name: 'Credits',
         description: 'Who made the game.',
-        color: 0xFF6E3A2A,
+        color: Theme.SKY,
         open: () -> FlxG.switchState(() -> new funkin.ui.credits.CreditsState())
       }
     ];
@@ -88,25 +91,26 @@ class MainMenuState extends MusicBeatState
     background = new MenuBackground(entries[0].color);
     add(background);
 
-    var panel = new FlxSprite().makeGraphic(1, 1, FlxColor.BLACK);
+    var panel = new FlxSprite().makeGraphic(1, 1, Theme.NAVY);
     panel.scale.set(620, FlxG.height);
     panel.updateHitbox();
-    panel.alpha = 0.45;
+    panel.alpha = 0.55;
     add(panel);
 
-    marker = new FlxSprite().makeGraphic(1, 1, 0xFF4DE3FF);
+    marker = new FlxSprite().makeGraphic(1, 1, Theme.BABY_BLUE);
     marker.scale.set(14, 80);
     marker.updateHitbox();
     add(marker);
 
     for (index => entry in entries)
     {
-      var label = new AtlasText(80, 170 + index * 115, entry.name, AtlasFont.BOLD);
+      // Each entry starts further out, so they arrive one after the other.
+      var label = new AtlasText(-500 - index * 260, 170 + index * 115, entry.name, AtlasFont.BOLD);
       labels.push(label);
       add(label);
     }
 
-    var logo = new AtlasText(0, 50, 'VibeCode', AtlasFont.BOLD);
+    logo = new AtlasText(0, 50, 'VibeCode', AtlasFont.BOLD);
     logo.x = FlxG.width - logo.width - 70;
     add(logo);
 
@@ -166,6 +170,10 @@ class MainMenuState extends MusicBeatState
   {
     super.update(elapsed);
     Conductor.instance.update();
+
+    time += elapsed;
+    logo.y = 50 + Math.sin(time * 2) * 8;
+    marker.alpha = 0.75 + Math.sin(time * 6) * 0.25;
 
     for (index => label in labels)
     {

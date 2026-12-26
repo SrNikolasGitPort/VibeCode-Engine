@@ -6,19 +6,21 @@ import flixel.addons.display.FlxGridOverlay;
 import flixel.group.FlxSpriteGroup;
 import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
+import flixel.util.FlxGradient;
 
 /**
- * Flat color with a slowly scrolling checkerboard, shared by the menus.
+ * Baby blue gradient with a scrolling checkerboard and floating tiles, shared by the menus.
  */
 class MenuBackground extends FlxSpriteGroup
 {
-  public static final DEFAULT_COLOR:FlxColor = 0xFF2B2D6E;
+  static final TILE_COUNT:Int = 16;
 
   var fill:FlxSprite;
+  var tiles:Array<FlxSprite> = [];
   var colorTween:Null<FlxTween>;
   var targetColor:FlxColor;
 
-  public function new(color:FlxColor = 0xFF2B2D6E)
+  public function new(color:FlxColor = 0xFF89CFF0)
   {
     super();
     targetColor = color;
@@ -29,19 +31,40 @@ class MenuBackground extends FlxSpriteGroup
     fill.color = color;
     add(fill);
 
-    var grid = FlxGridOverlay.createGrid(80, 80, 160, 160, true, 0x22FFFFFF, 0x00000000);
+    var gradient = FlxGradient.createGradientFlxSprite(1, FlxG.height, [0xCCFFFFFF, 0x00FFFFFF, 0x77255A8E]);
+    gradient.scale.x = FlxG.width;
+    gradient.updateHitbox();
+    add(gradient);
+
+    var grid = FlxGridOverlay.createGrid(80, 80, 160, 160, true, 0x1EFFFFFF, 0x00000000);
     var checker = new FlxBackdrop(grid);
-    checker.velocity.set(24, 24);
+    checker.velocity.set(28, 28);
     add(checker);
 
-    var shade = new FlxSprite().makeGraphic(1, 1, FlxColor.BLACK);
-    shade.scale.set(FlxG.width, 90);
-    shade.updateHitbox();
-    shade.y = FlxG.height - 90;
-    shade.alpha = 0.35;
-    add(shade);
+    for (index in 0...TILE_COUNT)
+    {
+      var size:Int = FlxG.random.int(18, 56);
+      var tile = new FlxSprite().makeGraphic(size, size, FlxColor.WHITE);
+      tile.alpha = FlxG.random.float(0.12, 0.34);
+      tile.angle = FlxG.random.float(0, 360);
+      tile.angularVelocity = FlxG.random.float(-45, 45);
+      tile.velocity.y = -FlxG.random.float(25, 80);
+      tile.setPosition((index + FlxG.random.float(0, 1)) * FlxG.width / TILE_COUNT, FlxG.random.float(0, FlxG.height));
+      tiles.push(tile);
+      add(tile);
+    }
 
     scrollFactor.set();
+  }
+
+  override function update(elapsed:Float):Void
+  {
+    super.update(elapsed);
+
+    for (tile in tiles)
+    {
+      if (tile.y < -80) tile.y = FlxG.height + 20;
+    }
   }
 
   public function changeColor(color:FlxColor):Void

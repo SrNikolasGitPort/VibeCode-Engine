@@ -1,5 +1,9 @@
 package funkin.modding;
 
+#if android
+import funkin.external.android.StorageUtil;
+#end
+
 import polymod.fs.ZipFileSystem;
 import funkin.data.dialogue.ConversationRegistry;
 import funkin.data.dialogue.DialogueBoxRegistry;
@@ -51,14 +55,21 @@ class PolymodHandler
   /**
    * Where relative to the executable that mods are located.
    */
-  static final MOD_FOLDER:String =
+  static var MOD_FOLDER(get, never):String;
+
+  static function get_MOD_FOLDER():String
+  {
     #if (REDIRECT_ASSETS_FOLDER && mac)
-    '../../../../../../../example_mods'
+    return '../../../../../../../example_mods';
     #elseif REDIRECT_ASSETS_FOLDER
-    '../../../../example_mods'
+    return '../../../../example_mods';
+    #elseif android
+    // Falls back to the app's own folder until the player grants storage access.
+    return StorageUtil.hasAccess() ? '${StorageUtil.rootFolder}/mods' : 'mods';
     #else
-    'mods'
-    #end;
+    return 'mods';
+    #end
+  }
 
   static final CORE_FOLDER:Null<String> =
     #if (REDIRECT_ASSETS_FOLDER && mac)
@@ -87,8 +98,23 @@ class PolymodHandler
    */
   public static function createModRoot():Void
   {
+    #if android
+    if (StorageUtil.hasAccess()) StorageUtil.createFolders();
+    #end
     FileUtil.createDirIfNotExists(MOD_FOLDER);
   }
+
+  #if android
+  /**
+   * Loads everything again once the storage folder can be read.
+   */
+  public static function reloadFromStorage():Void
+  {
+    Polymod.clearScripts();
+    modFileSystem = null;
+    loadAllMods();
+  }
+  #end
 
   /**
    * Loads the game with ALL mods enabled with Polymod.
@@ -148,6 +174,11 @@ class PolymodHandler
     buildImports();
 
     if (modFileSystem == null) modFileSystem = buildFileSystem();
+
+    #if android
+    // `.VBEngine/assets` sits next to the mods folder. It goes first so mods can override it.
+    if (StorageUtil.hasAccess()) dirs = ['../assets'].concat(dirs);
+    #end
 
     var loadedModList:Array<ModMetadata> = polymod.Polymod.init({
       // Root directory for all mods.

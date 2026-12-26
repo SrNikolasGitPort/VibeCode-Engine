@@ -39,9 +39,7 @@ private typedef SongRow =
  */
 class SongSelectState extends MusicBeatState
 {
-  static final COLORS:Array<FlxColor> = [
-    0xFF7B4FA8, 0xFFAF66CE, 0xFF4A4F8C, 0xFFB03A5B, 0xFF2F7D6D, 0xFFC0567A, 0xFF4F7FB8, 0xFF8A6A3A, 0xFF3F6E46, 0xFF9A4E3C
-  ];
+  static final COLORS:Array<FlxColor> = [0xFF89CFF0, 0xFFA6C6F5, 0xFF92DDE6, 0xFFB8E3FA, 0xFF7FB9EA, 0xFF9FD8D0, 0xFFB4BEF2];
   static final SPACING:Float = 150;
 
   static var rememberedRow:Int = 0;
@@ -101,7 +99,8 @@ class SongSelectState extends MusicBeatState
     #end
 
     select(rememberedRow, true);
-    scroll = selected;
+    // Start a few rows away so the list slides into place.
+    scroll = selected - 3;
 
     super.create();
 
@@ -135,7 +134,7 @@ class SongSelectState extends MusicBeatState
     others.sort((a, b) -> a < b ? -1 : 1);
     for (songId in others)
     {
-      if (!added.exists(songId)) addSong(songId, null, MenuBackground.DEFAULT_COLOR);
+      if (!added.exists(songId)) addSong(songId, null, funkin.ui.Theme.BABY_BLUE);
     }
   }
 

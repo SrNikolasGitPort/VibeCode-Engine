@@ -309,7 +309,7 @@ class FunkinHitbox extends FlxTypedSpriteGroup<FunkinHint>
         for (i in 0...hintsNoteDirections.length)
         {
           add(createHintLane(i * hintWidth, 0, hintsNoteDirections[i % hintsNoteDirections.length], hintWidth, hintHeight,
-            hintsColors[i % hintsColors.length], true, showGradint));
+            hintsColors[i % hintsColors.length], true, false));
         }
       case FunkinHitboxControlSchemes.DoubleThumbTriangle:
         final screenHalf:Int = Math.floor(FlxG.width / 2);
@@ -561,27 +561,15 @@ class FunkinHitbox extends FlxTypedSpriteGroup<FunkinHint>
     return FlxGraphic.fromBitmapData(graphicData, false, null, false);
   }
 
+  /**
+   * A thin strip at the bottom and a hairline on each side, so the lanes can be told apart without covering the game.
+   */
   function createHintLaneLabelGraphic(width:Int, height:Int, labelHeight:Int, baseColor:FlxColor = 0xFFFFFFFF):FlxGraphic
   {
-    final shape:Shape = new Shape();
-    shape.graphics.beginFill(0, 0);
-    shape.graphics.drawRect(0, 0, width, height);
-    shape.graphics.endFill();
-
-    final matrix:Matrix = new Matrix();
-    matrix.createGradientBox(width, labelHeight, Math.PI / 2, 0, 0);
-    shape.graphics.beginGradientFill(LINEAR, [baseColor.rgb, baseColor.rgb], [baseColor.alphaFloat, 0], [0, 255], matrix);
-    shape.graphics.drawRect(0, 0, width, labelHeight);
-    shape.graphics.endFill();
-
-    final matrix:Matrix = new Matrix();
-    matrix.createGradientBox(width, labelHeight, Math.PI / 2, 0, height - labelHeight);
-    shape.graphics.beginGradientFill(LINEAR, [baseColor.rgb, baseColor.rgb], [0, baseColor.alphaFloat], [0, 255], matrix);
-    shape.graphics.drawRect(0, height - labelHeight, width, labelHeight);
-    shape.graphics.endFill();
-
     final graphicData:BitmapData = new BitmapData(width, height, true, 0);
-    graphicData.draw(shape, true);
+    graphicData.fillRect(new openfl.geom.Rectangle(0, height - 10, width, 10), baseColor);
+    graphicData.fillRect(new openfl.geom.Rectangle(0, 0, 2, height), 0x99FFFFFF);
+    graphicData.fillRect(new openfl.geom.Rectangle(width - 2, 0, 2, height), 0x99FFFFFF);
     return FlxGraphic.fromBitmapData(graphicData, false, null, false);
   }
 
