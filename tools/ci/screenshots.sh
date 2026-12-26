@@ -7,7 +7,13 @@ sleep 3
 (cd export/release/linux/bin && ./VibeCodeEngine > ../../../../shots/game.log 2>&1) &
 sleep 45
 
-shot() { import -window root -resize 640x360 "shots/$1.png"; }
+bin=export/release/linux/bin
+shot() {
+  press F3
+  sleep 2
+  latest=$(ls -t "$bin"/screenshots/*.png 2>/dev/null | head -1)
+  [ -n "$latest" ] && convert "$latest" -resize 640x360 "shots/$1.png"
+}
 press() {
   for key in "$@"; do
     xdotool keydown "$key"
@@ -43,5 +49,9 @@ shot 08-song
 press Return
 sleep 3
 shot 09-pause
+press Down Down
+press Return
+sleep 6
+shot 10-back
 pkill -f VibeCodeEngine
 true
