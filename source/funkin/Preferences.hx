@@ -624,7 +624,7 @@ class Preferences
 
   static function get_controlsScheme():String
   {
-    return Save?.instance?.mobileOptions?.controlsScheme ?? FunkinHitboxControlSchemes.Arrows;
+    return Save?.instance?.mobileOptions?.controlsScheme ?? FunkinHitboxControlSchemes.FourLanes;
   }
 
   static function set_controlsScheme(value:String):String

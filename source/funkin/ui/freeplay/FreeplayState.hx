@@ -3066,14 +3066,7 @@ class FreeplayState extends MusicBeatSubState
    */
   public static function build(?params:FreeplayStateParams, ?stickers:StickerSubState):MusicBeatState
   {
-    // Since CUTOUT_WIDTH is static it might retain some old inccrect values so we update it before loading freeplay
-    CUTOUT_WIDTH = FullScreenScaleMode.gameCutoutSize.x / 1.5;
-    var result:MainMenuState;
-    result = new MainMenuState(true);
-    result.openSubState(new FreeplayState(params, stickers));
-    result.persistentUpdate = false;
-    result.persistentDraw = true;
-    return result;
+    return new SongSelectState(stickers);
   }
 
   function favoriteSong():Void

@@ -645,7 +645,7 @@ class Constants
   // ==============================
   // Hey there, Eric here.
   // This feature is currently still in development.
-  // VibeCode Engine exposes it in Options > VibeCode.
+  // It can be changed in Options > Preferences.
 
   /**
    * Duration, in seconds, after the player's section ends before the player can spam without penalty.

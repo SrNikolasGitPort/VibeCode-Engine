@@ -140,7 +140,7 @@ class Save implements ConsoleClass
       mobileOptions: {
         // Reasonable defaults.
         screenTimeout: false,
-        controlsScheme: FunkinHitboxControlSchemes.Arrows,
+        controlsScheme: FunkinHitboxControlSchemes.FourLanes,
         noAds: false
       },
       #end
@@ -1232,22 +1232,14 @@ typedef SaveDataOptions =
       var p2:PlayerControlData;
     };
 
-  /**
-   * Options exclusive to VibeCode Engine.
-   */
-  var ?vibecode:SaveDataVibeCodeOptions;
+  var ?gameplay:SaveDataGameplayOptions;
 }
 
-/**
- * Options added by VibeCode Engine. Every field is optional so older save files keep loading.
- * Defaults live in `funkin.VibeCodePreferences`.
- */
-typedef SaveDataVibeCodeOptions =
+typedef SaveDataGameplayOptions =
 {
   var ?ghostTapping:String;
   var ?botplay:Bool;
   var ?middlescroll:Bool;
-  var ?noteSplashes:Bool;
   var ?opponentNotesOpacity:Int;
   var ?hitSoundVolume:Int;
   var ?scrollSpeed:Float;
@@ -1255,6 +1247,15 @@ typedef SaveDataVibeCodeOptions =
   var ?detailedScore:Bool;
   var ?judgementCounter:Bool;
   var ?songTimeBar:Bool;
+  var ?noteSplashes:Bool;
+  var ?noteSplashOpacity:Int;
+  var ?holdCovers:Bool;
+  var ?holdCoverOpacity:Int;
+  var ?shaders:Bool;
+  var ?playerNoteGlow:Bool;
+  var ?opponentNoteGlow:Bool;
+  var ?hitboxOpacity:Int;
+  var ?hitboxInvisible:Bool;
 }
 
 typedef PlayerControlData =

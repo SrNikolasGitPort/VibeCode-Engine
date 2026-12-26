@@ -11,6 +11,7 @@ import flixel.util.FlxDestroyUtil;
 import flixel.util.FlxSignal;
 import funkin.graphics.shaders.HSVShader;
 import funkin.graphics.FunkinSprite;
+import funkin.GameplayPreferences;
 import funkin.mobile.input.ControlsHandler;
 import funkin.play.notes.NoteDirection;
 import openfl.display.BitmapData;
@@ -120,15 +121,20 @@ class FunkinHint extends FunkinButton
 
     if (hintAlpha == null || hintAlpha.length < 2) return;
 
+    final opacity:Float = GameplayPreferences.hitboxInvisible ? 0 : GameplayPreferences.hitboxOpacity / 100;
+    // Never fully zero, so the lane keeps receiving touches.
+    function shown(value:Float):Float
+      return Math.max(value * opacity, 0.00001);
+
     function createTween(targetAlpha:Float, transitionTime:Float, isPressed:Bool):Void
     {
       alphaTween?.cancel();
-      alphaTween = FlxTween.tween(this, {alpha: targetAlpha}, transitionTime, {ease: FlxEase.circInOut});
+      alphaTween = FlxTween.tween(this, {alpha: shown(targetAlpha)}, transitionTime, {ease: FlxEase.circInOut});
 
       if (label != null)
       {
         labelAlphaTween?.cancel();
-        labelAlphaTween = FlxTween.tween(label, {alpha: (hintAlpha[0] + hintAlpha[1]) - targetAlpha}, transitionTime, {ease: FlxEase.circInOut});
+        labelAlphaTween = FlxTween.tween(label, {alpha: shown((hintAlpha[0] + hintAlpha[1]) - targetAlpha)}, transitionTime, {ease: FlxEase.circInOut});
       }
     }
 
@@ -136,9 +142,9 @@ class FunkinHint extends FunkinButton
     onUp.add(createTween.bind(hintAlpha[swapValues ? 0 : 1], hintAlpha[2], false));
     onOut.add(createTween.bind(hintAlpha[swapValues ? 0 : 1], hintAlpha[2], false));
 
-    alpha = hintAlpha[swapValues ? 0 : 1];
+    alpha = shown(hintAlpha[swapValues ? 0 : 1]);
 
-    if (label != null && hintAlpha != null) label.alpha = hintAlpha[0];
+    if (label != null && hintAlpha != null) label.alpha = shown(hintAlpha[0]);
   }
 
   /**
