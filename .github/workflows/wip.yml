@@ -36,7 +36,7 @@ jobs:
             libgles2-mesa-dev libdecor-0-dev libxtst-dev \
             libpipewire-0.3-dev libspa-0.2-dev libibus-1.0-dev libjack-jackd2-dev libsndio-dev \
             libxfixes-dev libxrender-dev libxkbcommon-x11-dev liburing-dev libfribidi-dev libthai-dev \
-            xvfb xdotool imagemagick mesa-utils libgl1-mesa-dri vlc-plugin-base
+            xvfb xdotool imagemagick mesa-utils openbox libgl1-mesa-dri vlc-plugin-base
 
       - uses: actions/cache@v4
         id: cache-haxelib
