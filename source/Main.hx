@@ -229,7 +229,8 @@ class Main extends Sprite
 
   function handleDebugDisplayKeys():Void
   {
-    if (PlayerSettings.player1.controls == null || !PlayerSettings.player1.controls.check(DEBUG_DISPLAY)) return;
+    // There are no controls yet while the storage permission screen is up.
+    if (PlayerSettings.player1 == null || PlayerSettings.player1.controls == null || !PlayerSettings.player1.controls.check(DEBUG_DISPLAY)) return;
 
     var nextMode:DebugDisplayMode;
 
