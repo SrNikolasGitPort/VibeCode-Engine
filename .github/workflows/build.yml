@@ -52,7 +52,9 @@ jobs:
             libx11-dev libxi-dev libxext-dev libxinerama-dev libxrandr-dev libxcursor-dev libxss-dev \
             libgl-dev libgl1-mesa-dev libglu1-mesa-dev libdrm-dev libasound2-dev libpulse-dev libvlc-dev libvlccore-dev \
             libwayland-dev libwayland-bin wayland-protocols libxkbcommon-dev libegl1-mesa-dev \
-            libgles2-mesa-dev libdecor-0-dev libxtst-dev
+            libgles2-mesa-dev libdecor-0-dev libxtst-dev \
+            libpipewire-0.3-dev libspa-0.2-dev libibus-1.0-dev libjack-jackd2-dev libsndio-dev \
+            libxfixes-dev libxrender-dev libxkbcommon-x11-dev liburing-dev libfribidi-dev libthai-dev
 
       - name: Cache haxelib dependencies
         id: cache-haxelib
@@ -89,7 +91,7 @@ jobs:
       # The Git version of lime has no prebuilt native library, so it is built here.
       - name: Rebuild lime for this computer
         # A failed compile thread can leave hxcpp hanging.
-        timeout-minutes: 45
+        timeout-minutes: 30
         run: |
           haxelib run lime rebuild hxcpp
           haxelib run lime rebuild ${{ runner.os == 'Windows' && 'windows' || 'linux' }} -64 -release
