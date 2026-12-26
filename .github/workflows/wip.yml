@@ -1,0 +1,96 @@
+name: WIP check
+
+on:
+  push:
+    branches: [wip]
+
+concurrency:
+  group: wip
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    env:
+      HXCPP_COMPILE_CACHE: ${{ github.workspace }}/.hxcpp_cache
+      HXCPP_CACHE_MB: '4096'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: funkincrew/ci-haxe@v3.2.7
+        with:
+          haxe-version: 4.3.7
+
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ libc6-dev libffi-dev libdbus-1-dev libudev-dev libgbm-dev \
+            libx11-dev libxi-dev libxext-dev libxinerama-dev libxrandr-dev libxcursor-dev libxss-dev \
+            libgl-dev libgl1-mesa-dev libglu1-mesa-dev libdrm-dev libasound2-dev libpulse-dev libvlc-dev libvlccore-dev \
+            libwayland-dev libwayland-bin wayland-protocols libxkbcommon-dev libegl1-mesa-dev \
+            libgles2-mesa-dev libdecor-0-dev libxtst-dev \
+            libpipewire-0.3-dev libspa-0.2-dev libibus-1.0-dev libjack-jackd2-dev libsndio-dev \
+            libxfixes-dev libxrender-dev libxkbcommon-x11-dev liburing-dev libfribidi-dev libthai-dev \
+            xvfb xdotool imagemagick libgl1-mesa-dri vlc-plugin-base
+
+      - uses: actions/cache@v4
+        id: cache-haxelib
+        with:
+          path: .haxelib
+          key: wip-haxelib-${{ hashFiles('hmm.json') }}
+
+      - name: Set up haxelib
+        run: |
+          haxelib fixrepo --global || true
+          haxelib --never --global install haxelib 4.1.0
+          haxelib --global set haxelib 4.1.0
+          haxelib --never --global git haxelib https://github.com/FunkinCrew/haxelib.git funkin-patches --skip-dependencies
+          haxelib --never --global git hmm https://github.com/FunkinCrew/hmm funkin-patches
+          [ -d .haxelib ] || haxelib --never newrepo
+
+      - name: Install dependencies
+        if: steps.cache-haxelib.outputs.cache-hit != 'true'
+        run: |
+          haxelib --global run hmm install -q
+          cd .haxelib/hxcpp/git/tools/hxcpp && haxe compile.hxml
+          cd -
+          haxelib run lime rebuild hxcpp
+          timeout 1800 haxelib run lime rebuild linux -64 -release
+
+      - name: Type check
+        run: |
+          haxelib run lime update linux -release
+          haxelib run lime display linux -release > check.hxml
+          haxe check.hxml --no-output
+
+      - uses: actions/cache@v4
+        with:
+          path: .hxcpp_cache
+          key: wip-hxcpp-${{ github.sha }}
+          restore-keys: wip-hxcpp-
+
+      - name: Build
+        run: haxelib run lime build linux -release
+
+      - name: Screenshots
+        env:
+          ALSOFT_DRIVERS: 'null'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: bash tools/ci/screenshots.sh
+
+      - name: Publish screenshots
+        if: always()
+        run: |
+          [ -d shots ] || exit 0
+          cd shots
+          git init -q -b wip-shots
+          git config user.name Naikolas
+          git config user.email 156230428+SrNikolasGitPort@users.noreply.github.com
+          git add -A
+          git commit -qm shots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" wip-shots
