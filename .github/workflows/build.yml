@@ -50,8 +50,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y g++ libc6-dev libffi-dev libdbus-1-dev libudev-dev libgbm-dev \
             libx11-dev libxi-dev libxext-dev libxinerama-dev libxrandr-dev libxcursor-dev libxss-dev \
-            libgl-dev libgl1-mesa-dev libglu1-mesa-dev libdrm-dev libasound2-dev libpulse-dev \
-            libvlc-dev libvlccore-dev
+            libgl-dev libgl1-mesa-dev libglu1-mesa-dev libdrm-dev libasound2-dev libpulse-dev libvlc-dev libvlccore-dev \
+            libwayland-dev libwayland-bin wayland-protocols libxkbcommon-dev libegl1-mesa-dev \
+            libgles2-mesa-dev libdecor-0-dev libxtst-dev
 
       - name: Cache haxelib dependencies
         id: cache-haxelib
@@ -85,11 +86,11 @@ jobs:
           key: hxcpp-${{ matrix.target }}-${{ github.sha }}
           restore-keys: hxcpp-${{ matrix.target }}-
 
-      - name: Rebuild lime (Linux)
-        if: matrix.target == 'linux'
+      # The Git version of lime has no prebuilt native library, so it is built here.
+      - name: Rebuild lime for this computer
         run: |
           haxelib run lime rebuild hxcpp
-          haxelib run lime rebuild linux -64 -release
+          haxelib run lime rebuild ${{ runner.os == 'Windows' && 'windows' || 'linux' }} -64 -release
 
       - name: Set up Java (Android)
         if: matrix.target == 'android'
@@ -105,7 +106,6 @@ jobs:
           haxelib run lime config ANDROID_NDK_ROOT "$ANDROID_NDK_LATEST_HOME"
           haxelib run lime config JAVA_HOME "$JAVA_HOME"
           haxelib run lime config ANDROID_SETUP true
-          haxelib run lime rebuild hxcpp
           haxelib run lime rebuild android -release -DEXCLUDE_ARMV7
           # Temporary signing key, so the APK can be installed.
           keytool -genkeypair -keystore "$RUNNER_TEMP/vibecode.keystore" -alias vibecode \
