@@ -2,7 +2,7 @@
 # Reports where the size goes and runs the Linux build under a debugger.
 set -u
 
-sudo apt-get update -qq && sudo apt-get install -y -qq gdb xvfb xdotool ffmpeg pulseaudio libvlc5 vlc-plugin-base > /dev/null
+sudo apt-get update -qq && sudo apt-get install -y -qq gdb xvfb xdotool ffmpeg pulseaudio libvlc-dev libvlccore-dev > /dev/null
 export SDL_AUDIODRIVER=pulseaudio
 pulseaudio --start --exit-idle-time=-1
 pactl load-module module-null-sink > /dev/null
@@ -48,19 +48,22 @@ LUA
 ffmpeg -loglevel error -f lavfi -i sine=frequency=220:duration=12 -c:a libvorbis "$MOD/songs/smoke/Inst.ogg"
 
 press() { xdotool keydown "$1"; sleep 0.25; xdotool keyup "$1"; sleep "${2:-1}"; }
-(cd "$BIN" && LD_LIBRARY_PATH=. timeout 200 gdb -batch -ex run -ex bt ./VibeCodeEngine > /tmp/gdb.log 2>&1) &
-RUN=$!
-sleep 45
-press Return 8   # title
-echo "after title" >> /tmp/steps
-press Down 1     # main menu: freeplay
-press Return 10
-press Up 2       # the mod song is the last row
-press Return 60
-wait $RUN
-echo '--- backtrace'
-grep -v 'PRELOADER\|New Thread\|Thread 0x\|NoteKind\|Cached graphic\|scripted' /tmp/gdb.log | cut -c1-300 | tail -90
-echo '--- lua'
-cat "$BIN/psych_smoke.txt" 2>/dev/null || echo '(the script never ran)'
+dpkg -l | grep -o 'vlc[^ ]*' | tr '\n' ' '; echo
+for try in 1 2 3; do
+  rm -f "$BIN/psych_smoke.txt"
+  (cd "$BIN" && timeout 130 gdb -batch -ex run -ex bt ./VibeCodeEngine > /tmp/gdb.log 2>&1) &
+  RUN=$!
+  sleep 40
+  press Return 8
+  press Down 1
+  press Return 8
+  press Up 1
+  press Return 45
+  wait $RUN
+  echo "--- backtrace $try"
+  if grep -q '^#[0-9]' /tmp/gdb.log; then grep -v 'PRELOADER\|New Thread\|Thread 0x\|NoteKind\|Cached graphic\|scripted' /tmp/gdb.log | cut -c1-300 | tail -60; else echo 'no crash'; fi
+  echo "--- lua $try"
+  cat "$BIN/psych_smoke.txt" 2>/dev/null || echo '(the script never ran)'
+done
 pkill Xvfb; pulseaudio --kill
 exit 0
