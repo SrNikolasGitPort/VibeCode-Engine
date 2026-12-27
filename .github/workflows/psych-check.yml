@@ -19,6 +19,9 @@ jobs:
         with:
           haxe-version: 4.3.7
 
+      - name: Convert Leather and Codename content
+        run: tools/ci/convert_test.sh
+
       - name: Install native dependencies
         if: runner.os == 'Linux'
         run: |

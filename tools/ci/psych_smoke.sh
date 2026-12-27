@@ -80,6 +80,24 @@ press Up 1
 press Return 45
 cp "$BIN/psych_smoke.txt" second.txt 2>/dev/null
 
+# Third run: a Codename Engine mod, converted by the game itself.
+CNE="$BIN/mods/zzz"
+mkdir -p "$CNE/songs/tiny/charts" "$CNE/songs/tiny/song" "$CNE.imported/data/tiny"
+echo '{"bpm":120}' > "$CNE/songs/tiny/meta.json"
+echo '{"stage":"stage","scrollSpeed":1.5,"noteTypes":[],"events":[{"time":0,"name":"Camera Movement","params":[1]}],"strumLines":[{"type":0,"characters":["dad"],"notes":[{"time":2500,"id":0,"sLen":0}]},{"type":1,"characters":["bf"],"notes":[{"time":500,"id":0,"sLen":0},{"time":1500,"id":3,"sLen":0}]}]}' > "$CNE/songs/tiny/charts/normal.json"
+cp "$MOD/songs/smoke/Inst.ogg" "$CNE/songs/tiny/song/Inst.ogg"
+sed "s/psych_smoke.txt/codename_smoke.txt/" "$MOD/data/smoke/script.lua" > "$CNE.imported/data/tiny/script.lua"
+pkill -9 VibeCodeEngine; sleep 3
+(cd "$BIN" && ./VibeCodeEngine > "$GITHUB_WORKSPACE/gamecne.log" 2>&1) &
+sleep 40
+press Return 8
+press Down 1
+press Return 8
+press Up 1
+press Return 45
+grep -a 'IMPORT' gamecne.log
+cp "$BIN/codename_smoke.txt" third.txt 2>/dev/null
+
 echo '--- game log (21K)'
 grep -v '^\s*$' game21.log | tail -40
 echo '--- game log'
@@ -88,6 +106,8 @@ echo '--- lua'
 cat first.txt 2>/dev/null || echo '(the script never ran)'
 echo '--- lua 21K'
 cat second.txt 2>/dev/null || echo '(the script never ran)'
+echo '--- lua Codename'
+cat third.txt 2>/dev/null || echo '(the script never ran)'
 
 # Lane 20 only exists with 21 keys.
-grep -q 'goodNoteHit' first.txt && grep -q 'goodNoteHit 20' second.txt
+grep -q 'goodNoteHit' first.txt && grep -q 'goodNoteHit 20' second.txt && grep -q 'goodNoteHit 3' third.txt

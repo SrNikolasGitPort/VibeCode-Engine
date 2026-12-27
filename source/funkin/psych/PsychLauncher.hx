@@ -58,6 +58,8 @@ class PsychLauncher
   public static function listSongs():Array<PsychSong>
   {
     init();
+    engines.ModImport.refresh(Paths.mods());
+    Mods.updatedOnState = false;
     Mods.pushGlobalMods();
     WeekData.reloadWeekFiles(false);
 
@@ -100,6 +102,7 @@ class PsychLauncher
     Difficulty.loadFromWeek(week);
 
     var path:String = Paths.formatToSongPath(song.name);
+    if (song.mod.endsWith(engines.ModImport.SUFFIX)) engines.ModImport.prepare(Paths.mods(song.mod), song.name);
     Song.loadFromJson(Highscore.formatSong(path, difficulty), path);
     PlayState.isStoryMode = false;
     PlayState.storyDifficulty = difficulty;
