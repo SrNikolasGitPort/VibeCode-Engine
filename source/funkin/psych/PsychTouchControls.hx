@@ -5,17 +5,16 @@ import flixel.FlxCamera;
 import flixel.FlxSprite;
 import flixel.group.FlxGroup;
 import funkin.GameplayPreferences;
+import backend.ExtraKeys;
 import states.PlayState;
 
 /**
- * Four touch lanes and a pause button for Psych Engine songs.
+ * One touch lane per key, and a pause button for Psych Engine songs.
  */
 @:nullSafety(Off)
 @:access(states.PlayState)
 class PsychTouchControls extends FlxGroup
 {
-  static final COLORS:Array<Int> = [0xC24B99, 0x00FFFF, 0x12FA05, 0xF9393F];
-
   static var instance:PsychTouchControls;
 
   final game:PlayState;
@@ -47,13 +46,13 @@ class PsychTouchControls extends FlxGroup
     this.game = game;
     opacity = GameplayPreferences.hitboxInvisible ? 0 : GameplayPreferences.hitboxOpacity / 100;
 
-    var width:Int = Std.int(FlxG.width / 4);
-    for (index => color in COLORS)
+    var width:Int = Std.int(FlxG.width / ExtraKeys.keys);
+    for (index in 0...ExtraKeys.keys)
     {
       var lane = new FlxSprite(index * width, 0).makeGraphic(1, 1, 0xFFFFFFFF);
       lane.scale.set(width - 4, FlxG.height);
       lane.updateHitbox();
-      lane.color = color;
+      lane.color = ExtraKeys.rgb(index, false)[0];
       lane.alpha = 0;
       lanes.push(lane);
       add(lane);
@@ -72,7 +71,7 @@ class PsychTouchControls extends FlxGroup
 
     for (touch in FlxG.touches.list)
     {
-      var lane:Int = Std.int(Math.max(0, Math.min(3, touch.viewX / (FlxG.width / 4))));
+      var lane:Int = Std.int(Math.max(0, Math.min(ExtraKeys.keys - 1, touch.viewX / (FlxG.width / ExtraKeys.keys))));
 
       if (touch.justPressed)
       {

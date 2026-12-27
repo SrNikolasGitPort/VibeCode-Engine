@@ -32,10 +32,9 @@ class StrumNote extends FlxSprite
 		rgbShader.enabled = false;
 		if(PlayState.SONG != null && PlayState.SONG.disableNoteRGB) useRGBShader = false;
 		
-		var arr:Array<FlxColor> = ClientPrefs.data.arrowRGB[leData];
-		if(PlayState.isPixelStage) arr = ClientPrefs.data.arrowRGBPixel[leData];
+		var arr:Array<FlxColor> = backend.ExtraKeys.rgb(leData, PlayState.isPixelStage);
 		
-		if(leData <= arr.length)
+		if(arr != null)
 		{
 			@:bypassAccessor
 			{
@@ -76,13 +75,13 @@ class StrumNote extends FlxSprite
 			loadGraphic(Paths.image('pixelUI/' + texture), true, Math.floor(width), Math.floor(height));
 
 			antialiasing = false;
-			setGraphicSize(Std.int(width * PlayState.daPixelZoom));
+			setGraphicSize(Std.int(width * PlayState.daPixelZoom * backend.ExtraKeys.scale));
 
 			animation.add('green', [6]);
 			animation.add('red', [7]);
 			animation.add('blue', [5]);
 			animation.add('purple', [4]);
-			switch (Math.abs(noteData) % 4)
+			switch (backend.ExtraKeys.shape(noteData))
 			{
 				case 0:
 					animation.add('static', [0]);
@@ -111,9 +110,9 @@ class StrumNote extends FlxSprite
 			animation.addByPrefix('red', 'arrowRIGHT');
 
 			antialiasing = ClientPrefs.data.antialiasing;
-			setGraphicSize(Std.int(width * 0.7));
+			setGraphicSize(Std.int(width * 0.7 * backend.ExtraKeys.scale));
 
-			switch (Math.abs(noteData) % 4)
+			switch (backend.ExtraKeys.shape(noteData))
 			{
 				case 0:
 					animation.addByPrefix('static', 'arrowLEFT');

@@ -215,13 +215,16 @@ class NoteSplash extends FlxSprite
 		if (randomize && maxAnims > 1)
 			noteData = noteData % Note.colArray.length + (FlxG.random.int(0, maxAnims - 1) * Note.colArray.length);
 
+		final lane:Int = noteData % backend.ExtraKeys.keys;
+		if (backend.ExtraKeys.keys != 4) noteData = backend.ExtraKeys.shape(lane) + Std.int(noteData / backend.ExtraKeys.keys) * Note.colArray.length;
+
 		this.noteData = noteData;
 		var anim:String = playDefaultAnim();
 
 		var tempShader:RGBPalette = null;
 		if (config.allowRGB)
 		{
-			Note.initializeGlobalRGBShader(noteData % Note.colArray.length);
+			Note.initializeGlobalRGBShader(lane);
 			if (inEditor || (note == null || note.noteSplashData.useRGBShader) && (PlayState.SONG == null || !PlayState.SONG.disableNoteRGB))
 			{
 				tempShader = new RGBPalette();
@@ -235,8 +238,7 @@ class NoteSplash extends FlxSprite
 						{
 							if (i > 2) break;
 
-							var arr:Array<FlxColor> = ClientPrefs.data.arrowRGB[noteData % Note.colArray.length];
-							if (PlayState.isPixelStage) arr = ClientPrefs.data.arrowRGBPixel[noteData % Note.colArray.length];
+							var arr:Array<FlxColor> = backend.ExtraKeys.rgb(lane, PlayState.isPixelStage);
 
 							var rgb = colors[i];
 							if (rgb == null)
@@ -261,7 +263,7 @@ class NoteSplash extends FlxSprite
 							else if (i == 2) tempShader.b = color;
 						}
 					}
-					else tempShader.copyValues(Note.globalRgbShaders[noteData % Note.colArray.length]);
+					else tempShader.copyValues(Note.globalRgbShaders[lane]);
 
 					if (note != null)
 					{
@@ -270,7 +272,7 @@ class NoteSplash extends FlxSprite
 						if (note.noteSplashData.b != -1) tempShader.b = note.noteSplashData.b;
 					}
 				}
-				else tempShader.copyValues(Note.globalRgbShaders[noteData % Note.colArray.length]);
+				else tempShader.copyValues(Note.globalRgbShaders[lane]);
 			}
 		}
 		rgbShader.copyValues(tempShader);
@@ -298,6 +300,8 @@ class NoteSplash extends FlxSprite
 		antialiasing = ClientPrefs.data.antialiasing;
 		if (note != null) antialiasing = note.noteSplashData.antialiasing;
 		if (PlayState.isPixelStage && config.allowPixel) antialiasing = false;
+
+		if (backend.ExtraKeys.scale != 1) scale.set(config.scale * backend.ExtraKeys.scale, config.scale * backend.ExtraKeys.scale);
 
 		var minFps:Int = 22;
 		var maxFps:Int = 26;

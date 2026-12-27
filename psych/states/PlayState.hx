@@ -294,6 +294,17 @@ class PlayState extends MusicBeatState
 			'note_right'
 		];
 
+		ExtraKeys.setup(SONG);
+		totalColumns = ExtraKeys.keys;
+		if (ExtraKeys.keys != 4)
+		{
+			keysArray = [for (i in 0...ExtraKeys.keys) 'extra_$i'];
+			if (ExtraKeys.keys >= 12) canReset = false; // R is one of the note keys
+			for (i => keys in ExtraKeys.binds())
+				controls.keyboardBinds.set(keysArray[i], keys);
+			singAnimations = [for (i in 0...ExtraKeys.keys) ['singLEFT', 'singDOWN', 'singUP', 'singRIGHT'][ExtraKeys.shape(i)]];
+		}
+
 		if(FlxG.sound.music != null)
 			FlxG.sound.music.stop();
 
@@ -1536,7 +1547,7 @@ class PlayState extends MusicBeatState
 	{
 		var strumLineX:Float = ClientPrefs.data.middleScroll ? STRUM_X_MIDDLESCROLL : STRUM_X;
 		var strumLineY:Float = ClientPrefs.data.downScroll ? (FlxG.height - 150) : 50;
-		for (i in 0...4)
+		for (i in 0...ExtraKeys.keys)
 		{
 			// FlxG.log.add(i);
 			var targetAlpha:Float = 1;
@@ -1544,6 +1555,7 @@ class PlayState extends MusicBeatState
 			{
 				if(!ClientPrefs.data.opponentStrums) targetAlpha = 0;
 				else if(ClientPrefs.data.middleScroll) targetAlpha = 0.35;
+				if(ExtraKeys.keys != 4 && (ExtraKeys.solo || ClientPrefs.data.middleScroll)) targetAlpha = 0;
 			}
 
 			var babyArrow:StrumNote = new StrumNote(strumLineX, strumLineY, i, player);
@@ -1572,6 +1584,7 @@ class PlayState extends MusicBeatState
 
 			strumLineNotes.add(babyArrow);
 			babyArrow.playerPosition();
+			if (ExtraKeys.keys != 4) babyArrow.x = ExtraKeys.strumX(i, player, ClientPrefs.data.middleScroll);
 		}
 	}
 

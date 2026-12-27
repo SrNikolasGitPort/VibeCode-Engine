@@ -37,6 +37,17 @@ function onEndSong() log('onEndSong') return Function_Continue end
 LUA
 ffmpeg -loglevel error -f lavfi -i sine=frequency=220:duration=12 -c:a libvorbis "$MOD/songs/smoke/Inst.ogg"
 
+# The same song with 21 keys, played by the last mod in the list.
+EK="$BIN/mods/zz21k"
+cp -r "$MOD" "$EK"
+echo '{"name":"ZZ 21K","description":"CI test mod","runsGlobally":false}' > "$EK/pack.json"
+sed -i 's/"Smoke"/"Wide"/g' "$EK/weeks/smoke.json"
+mv "$EK/weeks/smoke.json" "$EK/weeks/wide.json"
+mv "$EK/data/smoke" "$EK/data/wide"
+mv "$EK/songs/smoke" "$EK/songs/wide"
+mv "$EK/data/wide/smoke.json" "$EK/data/wide/wide.json"
+sed -i 's/"song":"Smoke"/"song":"Wide","keyCount":21/; s/\[500,4,0\],\[1000,5,0\],\[1500,6,300\]/[500,0,0],[1000,10,0],[1500,20,300]/; s/\[2500,0,0\],\[3000,1,0\]/[2500,21,0],[3000,41,0]/' "$EK/data/wide/wide.json"
+
 export SDL_AUDIODRIVER=pulseaudio
 pulseaudio --start --exit-idle-time=-1
 pactl load-module module-null-sink > /dev/null
@@ -56,9 +67,27 @@ press Return 8
 press Up 1       # the mod song is the last row
 press Return 45
 
+cp "$BIN/psych_smoke.txt" first.txt 2>/dev/null
+# Second run: the 21 key mod is the very last row.
+pkill -9 VibeCodeEngine; sleep 3
+rm -f "$BIN/psych_smoke.txt"
+(cd "$BIN" && ./VibeCodeEngine > "$GITHUB_WORKSPACE/game21.log" 2>&1) &
+sleep 40
+press Return 8
+press Down 1
+press Return 8
+press Up 1
+press Return 45
+cp "$BIN/psych_smoke.txt" second.txt 2>/dev/null
+
+echo '--- game log (21K)'
+grep -v '^\s*$' game21.log | tail -40
 echo '--- game log'
 grep -v '^\s*$' game.log | tail -120
 echo '--- lua'
-cat "$BIN/psych_smoke.txt" 2>/dev/null || echo '(the script never ran)'
+cat first.txt 2>/dev/null || echo '(the script never ran)'
+echo '--- lua 21K'
+cat second.txt 2>/dev/null || echo '(the script never ran)'
 
-grep -q 'goodNoteHit' "$BIN/psych_smoke.txt" 2>/dev/null
+# Lane 20 only exists with 21 keys.
+grep -q 'goodNoteHit' first.txt && grep -q 'goodNoteHit 20' second.txt
