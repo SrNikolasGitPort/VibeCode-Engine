@@ -1,0 +1,34 @@
+name: Debug build
+
+on:
+  push:
+    branches: [psych]
+    paths: [.github/workflows/debug.yml, tools/ci/debug.sh]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/ci
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: VibeCodeEngine-linux
+          path: linux
+          run-id: 52029513488
+          github-token: ${{ github.token }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: VibeCodeEngine-android
+          path: android
+          run-id: 52029513488
+          github-token: ${{ github.token }}
+
+      - run: bash tools/ci/debug.sh
