@@ -51,7 +51,8 @@ class CodenameImport extends Importer
       var difficulty:String = Path.withoutExtension(file).toLowerCase();
       var suffix:String = difficulty == 'normal' ? '' : '-$difficulty';
       var chart:Dynamic = readJson('$folder/charts/$file');
-      writeJson('data/$name/$name$suffix.json', convertChart(chart, shared, meta, song, voices));
+      writeJson('data/$name/$name$suffix.json',
+        chart.strumLines == null ? keepChart(chart) : convertChart(chart, shared, meta, song, voices));
 
       var title:String = Importer.difficultyName(suffix);
       if (suffix == '') difficulties.insert(0, title) else difficulties.push(title);
@@ -63,6 +64,19 @@ class CodenameImport extends Importer
 
     var color:Int = meta.color != null ? Std.parseInt('0x' + Std.string(meta.color).replace('#', '')) : 0x89CFF0;
     addSong(song, icon, [(color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF], difficulties);
+  }
+
+  /** Codename also plays charts in the older format, which needs no changes. */
+  function keepChart(chart:Dynamic):Dynamic
+  {
+    var old:Dynamic = chart.song;
+    if (old.gfVersion == null) old.gfVersion = old.gf != null ? old.gf : 'gf';
+    if (old.stage == null) old.stage = 'stage';
+
+    for (character in [old.player1, old.player2, old.gfVersion])
+      convertCharacter(character);
+    convertStage(old.stage);
+    return chart;
   }
 
   function convertChart(chart:Dynamic, shared:Array<Dynamic>, meta:Dynamic, song:String, voices:Bool):Dynamic
@@ -111,7 +125,8 @@ class CodenameImport extends Importer
     {
       var params:Array<Dynamic> = event.params;
       if (event.name == 'BPM Change') changes.push({time: event.time, bpm: params[0]});
-      else if (event.name == 'Camera Movement')
+      // Older charts number their events instead of naming them.
+      else if (event.name == 'Camera Movement' || (event.name == null && event.type == 1))
       {
         var line:Dynamic = lines[Std.int(params[0])];
         focus.push({time: event.time, player: line != null && line.type == 1});

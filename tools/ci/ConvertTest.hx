@@ -19,6 +19,12 @@ class ConvertTest
     var mods:String = Sys.args()[0];
     ModImport.refresh(mods);
 
+    var songs:Int = 0;
+    for (song in FileSystem.readDirectory('$mods/codename/songs'))
+      if (FileSystem.exists('$mods/codename/songs/$song/charts')) songs++;
+    var weeks:Int = FileSystem.readDirectory('$mods/codename${ModImport.SUFFIX}/weeks').length;
+    check('codename converted $weeks of $songs songs', weeks == songs);
+
     for (test in [
       {mod: 'leather', song: 'Ugh', folder: 'ugh', file: 'ugh-hard', character: 'tankman'},
       {mod: 'codename', song: 'bopeebo', folder: 'bopeebo', file: 'bopeebo-hard', character: 'dad'}

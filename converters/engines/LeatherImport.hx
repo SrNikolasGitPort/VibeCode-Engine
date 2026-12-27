@@ -42,6 +42,8 @@ class LeatherImport extends Importer
 
       var suffix:String = lower.substring(song.length, lower.length - 5);
       var chart:Dynamic = readJson('$folder/$file').song;
+      // Other files that share the song's name, like lists, have no chart inside.
+      if (chart == null || chart.player2 == null) continue;
       icon = chart.player2;
 
       writeJson('data/$name/$name$suffix.json', convertChart(chart, song));
