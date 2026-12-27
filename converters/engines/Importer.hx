@@ -68,7 +68,7 @@ class Importer
   {
     var title:String = Path.withoutDirectory(source);
     writeJson('weeks/${ModImport.formatName(song)}.json', {
-      songs: [[song, icon, color]],
+      songs: [([song, icon, color] : Array<Dynamic>)],
       weekCharacters: ['', 'bf', 'gf'],
       weekBackground: 'stage',
       weekBefore: '',
