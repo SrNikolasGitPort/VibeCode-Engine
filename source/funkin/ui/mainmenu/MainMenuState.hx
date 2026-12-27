@@ -44,11 +44,11 @@ class MainMenuState extends MusicBeatState
   static inline final GRID_WIDTH:Int = 1080;
 
   /** Which tile each direction leads to, in the order of `entries`. */
-  static final LEFT:Array<Int> = [0, 0, 0, 2, 4];
+  static final GO_LEFT:Array<Int> = [0, 0, 0, 2, 4];
 
-  static final RIGHT:Array<Int> = [1, 1, 3, 3, 4];
-  static final UP:Array<Int> = [0, 1, 1, 1, 0];
-  static final DOWN:Array<Int> = [4, 2, 4, 4, 4];
+  static final GO_RIGHT:Array<Int> = [1, 1, 3, 3, 4];
+  static final GO_UP:Array<Int> = [0, 1, 1, 1, 0];
+  static final GO_DOWN:Array<Int> = [4, 2, 4, 4, 4];
 
   static var rememberedSelectedIndex:Int = 0;
 
@@ -223,10 +223,10 @@ class MainMenuState extends MusicBeatState
 
     if (leaving || subState != null) return;
 
-    if (controls.UI_LEFT_P) select(LEFT[selected]);
-    if (controls.UI_RIGHT_P) select(RIGHT[selected]);
-    if (controls.UI_UP_P) select(UP[selected]);
-    if (controls.UI_DOWN_P) select(DOWN[selected]);
+    if (controls.UI_LEFT_P) select(GO_LEFT[selected]);
+    if (controls.UI_RIGHT_P) select(GO_RIGHT[selected]);
+    if (controls.UI_UP_P) select(GO_UP[selected]);
+    if (controls.UI_DOWN_P) select(GO_DOWN[selected]);
     if (FlxG.mouse.wheel != 0) select(selected - FlxG.mouse.wheel);
 
     if (controls.ACCEPT_P)
