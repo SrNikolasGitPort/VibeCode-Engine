@@ -136,7 +136,7 @@ jobs:
         env:
           HXCPP_COMPILE_CACHE: ${{ github.workspace }}/.hxcpp_cache
         timeout-minutes: 120
-        run: haxelib run lime build linux -release
+        run: haxelib run lime build linux -release -DNO_PRECOMPILED_HEADERS
 
       - name: Play a Psych mod song
         run: tools/ci/psych_smoke.sh export/release/linux/bin
