@@ -24,7 +24,7 @@ class IntroSubState extends MusicBeatSubState
 
   override public function create():Void
   {
-    if (Save.instance.oldChar.value)
+    if (Save.instance.oldChar.value #if hxvlc || !funkin.util.VideoSupport.available #end)
     {
       onLightsEnd();
       return;

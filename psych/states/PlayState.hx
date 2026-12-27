@@ -831,6 +831,13 @@ class PlayState extends MusicBeatState
 	public function startVideo(name:String, forMidSong:Bool = false, canSkip:Bool = true, loop:Bool = false, playOnLoad:Bool = true)
 	{
 		#if VIDEOS_ALLOWED
+		#if hxvlc
+		if (!funkin.util.VideoSupport.available)
+		{
+			if (!forMidSong) startAndEnd();
+			return null;
+		}
+		#end
 		inCutscene = !forMidSong;
 		canPause = forMidSong;
 

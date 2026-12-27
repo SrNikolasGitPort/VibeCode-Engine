@@ -149,6 +149,12 @@ class VideoCutscene
   #if hxvlc
   static function playVideoNative(filePath:String):Void
   {
+    if (!funkin.util.VideoSupport.available)
+    {
+      finishVideo(0.5);
+      return;
+    }
+
     // Video displays OVER the FlxState.
     vid = new FunkinVideoSprite(0, 0);
 

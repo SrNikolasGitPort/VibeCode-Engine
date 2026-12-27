@@ -41,6 +41,8 @@ export SDL_AUDIODRIVER=pulseaudio
 pulseaudio --start --exit-idle-time=-1
 pactl load-module module-null-sink > /dev/null
 Xvfb :99 -screen 0 1280x720x24 > /dev/null 2>&1 &
+XVFB=$!
+trap 'kill $XVFB; pkill -9 VibeCodeEngine; pulseaudio --kill' EXIT
 export DISPLAY=:99
 sleep 3
 
