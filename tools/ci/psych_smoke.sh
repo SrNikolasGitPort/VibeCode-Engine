@@ -51,7 +51,7 @@ press() { xdotool keydown "$1"; sleep 0.25; xdotool keyup "$1"; sleep "${2:-1}";
 
 sleep 40
 press Return 8   # title
-press Down 1     # main menu: freeplay
+press Right 1    # main menu: freeplay
 press Return 8
 press Up 1       # the mod song is the last row
 press Return 45
@@ -74,7 +74,7 @@ sed -i 's/"song":"Smoke"/"song":"Wide","keyCount":21/; s/\[500,4,0\],\[1000,5,0\
 (cd "$BIN" && ./VibeCodeEngine > "$GITHUB_WORKSPACE/game21.log" 2>&1) &
 sleep 40
 press Return 8
-press Down 1
+press Right 1
 press Return 8
 press Up 1
 press Return 45
@@ -91,7 +91,7 @@ pkill -9 VibeCodeEngine; sleep 3
 (cd "$BIN" && ./VibeCodeEngine > "$GITHUB_WORKSPACE/gamecne.log" 2>&1) &
 sleep 40
 press Return 8
-press Down 1
+press Right 1
 press Return 8
 press Up 1
 press Return 45
