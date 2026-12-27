@@ -177,6 +177,7 @@ class PlayState extends MusicBeatState
 	public var gfSpeed:Int = 1;
 	public var health(default, set):Float = 1;
 	public var combo:Int = 0;
+	var vbHud:funkin.play.components.GameplayHud;
 
 	public var healthBar:Bar;
 	public var timeBar:Bar;
@@ -572,6 +573,15 @@ class PlayState extends MusicBeatState
 		uiGroup.add(botplayTxt);
 		if(ClientPrefs.data.downScroll)
 			botplayTxt.y = healthBar.y + 70;
+
+		// The same counter and timer the rest of the engine uses.
+		vbHud = new funkin.play.components.GameplayHud();
+		vbHud.cameras = [camHUD];
+		vbHud.visible = !ClientPrefs.data.hideHud;
+		final strumY:Float = ClientPrefs.data.downScroll ? (FlxG.height - 150) : 50;
+		vbHud.placeTimeBar(ClientPrefs.data.downScroll ? strumY - 34 : strumY + Note.swagWidth + 16);
+		add(vbHud);
+		timeBar.visible = timeTxt.visible = false;
 
 		uiGroup.cameras = [camHUD];
 		noteGroup.cameras = [camHUD];
@@ -1166,16 +1176,13 @@ class PlayState extends MusicBeatState
 
 	public dynamic function updateScoreText()
 	{
-		var str:String = Language.getPhrase('rating_$ratingName', ratingName);
+		var accuracy:String = '-';
 		if(totalPlayed != 0)
-		{
-			var percent:Float = CoolUtil.floorDecimal(ratingPercent * 100, 2);
-			str += ' (${percent}%) - ' + Language.getPhrase(ratingFC);
-		}
+			accuracy = CoolUtil.floorDecimal(ratingPercent * 100, 2) + '% [' + Language.getPhrase(ratingFC) + ']';
 
 		var tempScore:String;
-		if(!instakillOnMiss) tempScore = Language.getPhrase('score_text', 'Score: {1} | Misses: {2} | Rating: {3}', [songScore, songMisses, str]);
-		else tempScore = Language.getPhrase('score_text_instakill', 'Score: {1} | Rating: {2}', [songScore, str]);
+		if(!instakillOnMiss) tempScore = Language.getPhrase('vb_score_text', 'Score: {1} | Misses: {2} | Accuracy: {3}', [songScore, songMisses, accuracy]);
+		else tempScore = Language.getPhrase('vb_score_text_instakill', 'Score: {1} | Accuracy: {2}', [songScore, accuracy]);
 		scoreTxt.text = tempScore;
 	}
 
@@ -1776,6 +1783,11 @@ class PlayState extends MusicBeatState
 			if(ClientPrefs.data.timeBarType != 'Song Name')
 				timeTxt.text = FlxStringUtil.formatTime(secondsTotal, false);
 		}
+
+		// Scripts hide the timer by fading it, and the player can turn it off.
+		var showTimer:Bool = !startingSong && timeTxt.alpha > 0 && ClientPrefs.data.timeBarType != 'Disabled';
+		vbHud.refresh(Conductor.songPosition - ClientPrefs.data.noteOffset, showTimer ? songLength : 0,
+			[ratingsData[0].hits, ratingsData[1].hits, ratingsData[2].hits, ratingsData[3].hits, songMisses, combo]);
 
 		if (camZooming)
 		{
@@ -3004,6 +3016,9 @@ class PlayState extends MusicBeatState
 		vocals.volume = 0;
 	}
 
+	static function turnColor(character:Character):FlxColor
+		return FlxColor.fromRGB(character.healthColorArray[0], character.healthColorArray[1], character.healthColorArray[2]);
+
 	function opponentNoteHit(note:Note):Void
 	{
 		var result:Dynamic = callOnLuas('opponentNoteHitPre', [notes.members.indexOf(note), Math.abs(note.noteData), note.noteType, note.isSustainNote]);
@@ -3013,6 +3028,8 @@ class PlayState extends MusicBeatState
 
 		if (songName != 'tutorial')
 			camZooming = true;
+
+		vbHud.setTurn(false, () -> turnColor(dad));
 
 		if(note.noteType == 'Hey!' && dad.hasAnimation('hey'))
 		{
@@ -3067,6 +3084,7 @@ class PlayState extends MusicBeatState
 		if(result == LuaUtils.Function_Stop) return;
 
 		note.wasGoodHit = true;
+		vbHud.setTurn(true, () -> turnColor(boyfriend));
 
 		if (note.hitsoundVolume > 0 && !note.hitsoundDisabled)
 			FlxG.sound.play(Paths.sound(note.hitsound), note.hitsoundVolume);

@@ -107,10 +107,11 @@ class GameplayHud extends FlxGroup
   /**
    * @param songPosition Current position in the song, in milliseconds.
    * @param songLength Length of the song, in milliseconds. `0` before the song starts.
+   * @param judgements Sick, good, bad, shit, miss and combo, when they are not counted by `Highscore`.
    */
-  public function refresh(songPosition:Float, songLength:Float):Void
+  public function refresh(songPosition:Float, songLength:Float, ?judgements:Array<Int>):Void
   {
-    refreshJudgements();
+    refreshJudgements(judgements);
 
     if (timeFill == null || timeText == null) return;
 
@@ -130,12 +131,12 @@ class GameplayHud extends FlxGroup
     timeText.x = (FlxG.width - timeText.width) / 2;
   }
 
-  function refreshJudgements():Void
+  function refreshJudgements(?counted:Array<Int>):Void
   {
     if (judgementTexts.length == 0) return;
 
     var tallies = Highscore.tallies;
-    var values:Array<Int> = [tallies.sick, tallies.good, tallies.bad, tallies.shit, tallies.missed, tallies.combo];
+    var values:Array<Int> = counted ?? [tallies.sick, tallies.good, tallies.bad, tallies.shit, tallies.missed, tallies.combo];
 
     for (index => value in values)
     {
