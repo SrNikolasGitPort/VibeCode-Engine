@@ -125,8 +125,8 @@ class PolymodHandler
     // Create the mod root if it doesn't exist.
     createModRoot();
     #end
-    trace('Initializing Polymod (using all mods)...');
-    loadModsByDir(getAllModDirs());
+    trace('Initializing Polymod (using every mod that is turned on)...');
+    loadModsByDir(getAllModDirs().filter(ModList.isEnabled));
   }
 
   /**

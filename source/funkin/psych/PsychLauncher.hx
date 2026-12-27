@@ -59,6 +59,7 @@ class PsychLauncher
   {
     init();
     engines.ModImport.refresh(Paths.mods());
+    funkin.modding.ModList.matchImports();
     Mods.updatedOnState = false;
     Mods.pushGlobalMods();
     WeekData.reloadWeekFiles(false);

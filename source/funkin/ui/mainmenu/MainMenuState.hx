@@ -75,6 +75,12 @@ class MainMenuState extends MusicBeatState
         open: () -> FlxG.switchState(() -> new SongSelectState())
       },
       {
+        name: 'Mods',
+        description: 'Turn mods on or off and change their settings.',
+        color: Theme.AQUA,
+        open: () -> FlxG.switchState(() -> new funkin.ui.mods.ModsState())
+      },
+      {
         name: 'Options',
         description: 'Gameplay, graphics and controls.',
         color: Theme.PERIWINKLE,
