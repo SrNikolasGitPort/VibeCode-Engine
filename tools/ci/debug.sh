@@ -51,7 +51,7 @@ press() { xdotool keydown "$1"; sleep 0.25; xdotool keyup "$1"; sleep "${2:-1}";
 dpkg -l | grep -o 'vlc[^ ]*' | tr '\n' ' '; echo
 for try in 1 2 3; do
   rm -f "$BIN/psych_smoke.txt"
-  (cd "$BIN" && timeout 130 gdb -batch -ex run -ex bt ./VibeCodeEngine > /tmp/gdb.log 2>&1) &
+  (cd "$BIN" && timeout 130 gdb -batch -ex 'catch throw' -ex 'commands' -ex 'bt 14' -ex 'continue' -ex 'end' -ex run -ex bt ./VibeCodeEngine > /tmp/gdb.log 2>&1) &
   RUN=$!
   sleep 40
   press Return 8
@@ -61,7 +61,7 @@ for try in 1 2 3; do
   press Return 45
   wait $RUN
   echo "--- backtrace $try"
-  if grep -q '^#[0-9]' /tmp/gdb.log; then grep -v 'PRELOADER\|New Thread\|Thread 0x\|NoteKind\|Cached graphic\|scripted' /tmp/gdb.log | cut -c1-300 | tail -60; else echo 'no crash'; fi
+  if grep -q 'received signal' /tmp/gdb.log; then awk '/^Thread .*hit Catchpoint|^Catchpoint 1 \(exception/{b=""} {b=b"\n"$0} /received signal/{print b; exit}' /tmp/gdb.log | cut -c1-260 | head -60; else echo 'no crash'; fi
   echo "--- lua $try"
   cat "$BIN/psych_smoke.txt" 2>/dev/null || echo '(the script never ran)'
 done
