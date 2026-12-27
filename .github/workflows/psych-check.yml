@@ -117,7 +117,7 @@ jobs:
         run: haxelib --global run hmm install -q
 
       - name: Install test tools
-        run: sudo apt-get install -y xvfb xdotool pulseaudio ffmpeg
+        run: sudo apt-get install -y xvfb xdotool pulseaudio ffmpeg libgl1-mesa-dri
 
       - name: Build hxcpp tool
         run: cd .haxelib/hxcpp/git/tools/hxcpp && haxe compile.hxml

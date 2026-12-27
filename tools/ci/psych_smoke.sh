@@ -48,13 +48,21 @@ sleep 3
 
 (cd "$BIN" && ./VibeCodeEngine > "$GITHUB_WORKSPACE/game.log" 2>&1) &
 press() { xdotool keydown "$1"; sleep 0.25; xdotool keyup "$1"; sleep "${2:-1}"; }
+# The logs are the only thing that can be read back, so screenshots go in them.
+shot() { ffmpeg -loglevel error -y -f x11grab -video_size 1280x720 -i :99 -frames:v 1 -vf scale=640:-1 -q:v 7 "shot_$1.jpg"; }
 
-sleep 40
+sleep 3
+shot boot
+sleep 37
 press Return 8   # title
+shot menu
 press Right 1    # main menu: freeplay
 press Return 8
+shot freeplay
 press Up 1       # the mod song is the last row
-press Return 45
+press Return 15
+shot song
+sleep 30
 
 cp "$BIN/psych_smoke.txt" first.txt 2>/dev/null
 # Second run: the 21 key mod is the very last row.
@@ -96,6 +104,19 @@ press Return 8
 press Up 1
 press Return 45
 grep -a 'IMPORT' gamecne.log
+
+# Last run: a look at the Mods menu.
+pkill -9 VibeCodeEngine; sleep 3
+(cd "$BIN" && ./VibeCodeEngine > "$GITHUB_WORKSPACE/gamemods.log" 2>&1) &
+sleep 25
+press Return 6
+press Right 1
+press Down 1
+press Return 6
+shot mods
+for image in shot_*.jpg; do
+  echo "SHOT $image $(base64 -w0 "$image")"
+done
 cp "$BIN/codename_smoke.txt" third.txt 2>/dev/null
 
 echo '--- game log (21K)'
