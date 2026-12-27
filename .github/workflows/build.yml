@@ -2,7 +2,7 @@ name: Build VibeCode Engine
 
 on:
   push:
-    branches: [main]
+    branches: [main, psych]
     paths-ignore:
       - '**.md'
       - 'docs/**'
@@ -123,7 +123,8 @@ jobs:
 
       - name: Build (desktop)
         if: matrix.target != 'android'
-        run: haxelib run lime build ${{ matrix.target }} -release
+        # linc_luajit cannot use hxcpp's precompiled header with GCC.
+        run: haxelib run lime build ${{ matrix.target }} -release ${{ matrix.target == 'linux' && '-DNO_PRECOMPILED_HEADERS' || '' }}
         timeout-minutes: 180
 
       - name: Build (Android)

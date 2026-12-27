@@ -5,3 +5,7 @@
 	path = art
 	url = https://github.com/FunkinCrew/Funkin.art
 	shallow = true
+[submodule "psych-assets"]
+	path = psych-assets
+	url = https://github.com/SrNikolasGitPort/Psych-Nothing
+	shallow = true
