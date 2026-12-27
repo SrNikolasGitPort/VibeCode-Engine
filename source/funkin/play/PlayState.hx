@@ -33,6 +33,7 @@ import funkin.graphics.FunkinCamera;
 import funkin.graphics.FunkinSprite;
 import funkin.Highscore.Tallies;
 import funkin.input.PreciseInputManager;
+import funkin.input.VibeInput;
 import funkin.modding.events.ScriptEvent;
 import funkin.api.newgrounds.Events;
 import funkin.modding.events.ScriptEventDispatcher;
@@ -3133,14 +3134,14 @@ class PlayState extends MusicBeatSubState
       return;
     }
 
-    // Generate a list of notes within range.
-    var notesInRange:Array<NoteSprite> = playerStrumline.getNotesMayHit();
-
-    var notesByDirection:Array<Array<NoteSprite>> = [[], [], [], []];
-
-    for (note in notesInRange) notesByDirection[note.direction].push(note);
-    // The note closest to leaving the window goes first.
-    for (list in notesByDirection) if (list.length > 1) list.sort((a, b) -> a.strumTime < b.strumTime ? -1 : (a.strumTime > b.strumTime ? 1 : 0));
+    // Every note still waiting, by direction, earliest first.
+    var lanes:Array<Array<NoteSprite>> = [[], [], [], []];
+    for (note in playerStrumline.notes.members)
+    {
+      if (note != null && note.alive && !note.hasBeenHit && !note.hasMissed) lanes[note.direction].push(note);
+    }
+    for (list in lanes)
+      list.sort((a, b) -> a.strumTime < b.strumTime ? -1 : (a.strumTime > b.strumTime ? 1 : 0));
 
     while (inputPressQueue.length > 0)
     {
@@ -3156,7 +3157,10 @@ class PlayState extends MusicBeatSubState
       // Don't credit or penalize inputs in Bot Play.
       if (isBotPlayMode) continue;
 
-      var notesInDirection:Array<NoteSprite> = notesByDirection[input.noteDirection];
+      // Judged at the moment the key went down, not at the frame that handles it.
+      final pressTime:Float = Conductor.instance.songPosition - VibeInput.delayMs(input.timestamp) * playbackRate;
+      final inReach = (note:NoteSprite) -> !note.hasBeenHit && Math.abs(note.strumTime - pressTime) <= Constants.HIT_WINDOW_MS;
+      var notesInDirection:Array<NoteSprite> = lanes[input.noteDirection].filter(inReach);
 
       final penalizeEmptyPress:Bool = switch (GameplayPreferences.ghostTapping)
       {
@@ -3169,7 +3173,7 @@ class PlayState extends MusicBeatSubState
       {
         // Pressed a wrong key with no notes nearby.
         // Perform a ghost miss (anti-spam).
-        ghostNoteMiss(input.noteDirection, notesInRange.length > 0);
+        ghostNoteMiss(input.noteDirection, Lambda.exists(lanes, (list) -> Lambda.exists(list, inReach)));
 
         // Play the strumline animation.
         playerStrumline.playPress(input.noteDirection);
@@ -3183,15 +3187,16 @@ class PlayState extends MusicBeatSubState
     }
     else
     {
-      // Choose the first note, deprioritizing low priority notes.
-      var targetNote:Null<NoteSprite> = notesInDirection.find((note) -> !note.lowPriority);
-      if (targetNote == null) targetNote = notesInDirection[0];
-      if (targetNote == null) continue;
+      var targetNote:NoteSprite = notesInDirection[VibeInput.pick(notesInDirection, (note) -> note.strumTime, (note) -> note.lowPriority, pressTime)];
+
+      for (other in notesInDirection)
+      {
+        if (other == targetNote || Math.abs(other.strumTime - targetNote.strumTime) >= VibeInput.DUPLICATE_MS) continue;
+        dropDuplicate(other);
+      }
 
       // Judge and hit the note.
-      goodNoteHit(targetNote, input);
-
-      notesInDirection.remove(targetNote);
+      goodNoteHit(targetNote, input, pressTime);
 
       // Play the strumline animation.
       playerStrumline.playConfirm(input.noteDirection);
@@ -3228,19 +3233,23 @@ class PlayState extends MusicBeatSubState
     if (volume > 0) FunkinSound.playOnce(Paths.sound('chartingSounds/hitNotePlayer'), volume / 100);
   }
 
-  function goodNoteHit(note:NoteSprite, input:PreciseInputEvent):Void
+  /**
+   * Removes a note charted on top of another, without counting it as a miss.
+   */
+  function dropDuplicate(note:NoteSprite):Void
+  {
+    note.hasBeenHit = true;
+    note.handledMiss = true;
+    if (note.holdNoteSprite != null) note.holdNoteSprite.handledMiss = true;
+    playerStrumline.killNote(note);
+  }
+
+  function goodNoteHit(note:NoteSprite, input:PreciseInputEvent, pressTime:Float):Void
   {
     gameplayHud?.setTurn(true, playerColor);
 
-    // Calculate the input latency (do this as late as possible).
-    // trace('Compare: ${PreciseInputManager.getCurrentTimestamp()} - ${input.timestamp}');
-    var inputLatencyNs:Int64 = PreciseInputManager.getCurrentTimestamp() - input.timestamp;
-    var inputLatencyMs:Float = inputLatencyNs.toFloat() / Constants.NS_PER_MS;
-    // trace('Input: ${daNote.noteData.getDirectionName()} pressed ${inputLatencyMs}ms ago!');
-
-    // Get the offset and compensate for input latency.
     // Round inward (trim remainder) for consistency.
-    var noteDiff:Int = Std.int(Conductor.instance.songPosition - note.noteData.time - inputLatencyMs);
+    var noteDiff:Int = Std.int(pressTime - note.noteData.time);
 
     var score = Scoring.scoreNote(noteDiff, PBOT1);
     var daRating = Scoring.judgeNote(noteDiff, PBOT1);

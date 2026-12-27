@@ -16,7 +16,9 @@ import flixel.input.keyboard.FlxKey;
 import flixel.animation.FlxAnimationController;
 import lime.utils.Assets;
 import openfl.utils.Assets as OpenFlAssets;
-import openfl.events.KeyboardEvent;
+import funkin.input.VibeInput;
+import lime.ui.KeyCode;
+import lime.ui.KeyModifier;
 import haxe.Json;
 
 import cutscenes.DialogueBoxPsych;
@@ -619,8 +621,8 @@ class PlayState extends MusicBeatState
 		startCallback();
 		RecalculateRating(false, false);
 
-		FlxG.stage.addEventListener(KeyboardEvent.KEY_DOWN, onKeyPress);
-		FlxG.stage.addEventListener(KeyboardEvent.KEY_UP, onKeyRelease);
+		FlxG.stage.application.window.onKeyDownPrecise.add(onKeyPress);
+		FlxG.stage.application.window.onKeyUpPrecise.add(onKeyRelease);
 
 		//PRECACHING THINGS THAT GET USED FREQUENTLY TO AVOID LAGSPIKES
 		if(ClientPrefs.data.hitsoundVolume > 0) Paths.sound('hitsound');
@@ -1609,6 +1611,7 @@ class PlayState extends MusicBeatState
 	public var canResync:Bool = true;
 	override function closeSubState()
 	{
+		keysDown = []; // releases sent while a menu was open may be lost
 		super.closeSubState();
 		
 		stagesFunc(function(stage:BaseStage) stage.closeSubState());
@@ -2708,21 +2711,28 @@ class PlayState extends MusicBeatState
 	}
 
 	public var strumsBlocked:Array<Bool> = [];
-	private function onKeyPress(event:KeyboardEvent):Void
-	{
+	// Keys currently down, to skip the repeats the system sends.
+	var keysDown:Array<FlxKey> = [];
+	var pressDelay:Float = 0;
 
-		var eventKey:FlxKey = event.keyCode;
-		var key:Int = getKeyFromEvent(keysArray, eventKey);
+	private function onKeyPress(code:KeyCode, _:KeyModifier, timestamp:haxe.Int64):Void
+	{
+		var eventKey:FlxKey = toFlxKey(code);
+		if (keysDown.contains(eventKey)) return;
+		keysDown.push(eventKey);
 
 		if (!controls.controllerMode)
 		{
-			#if debug
-			//Prevents crash specifically on debug without needing to try catch shit
-			@:privateAccess if (!FlxG.keys._keyListMap.exists(eventKey)) return;
-			#end
-
-			if(FlxG.keys.checkStatus(eventKey, JUST_PRESSED)) keyPressed(key);
+			pressDelay = VibeInput.delayMs(timestamp);
+			keyPressed(getKeyFromEvent(keysArray, eventKey));
+			pressDelay = 0;
 		}
+	}
+
+	static function toFlxKey(code:KeyCode):FlxKey
+	{
+		@:privateAccess
+		return openfl.ui.Keyboard.__convertKeyCode(code);
 	}
 
 	private function keyPressed(key:Int)
@@ -2734,32 +2744,28 @@ class PlayState extends MusicBeatState
 
 		// more accurate hit time for the ratings?
 		var lastTime:Float = Conductor.songPosition;
-		if(Conductor.songPosition >= 0) Conductor.songPosition = FlxG.sound.music.time + Conductor.offset;
+		if(Conductor.songPosition >= 0) Conductor.songPosition = FlxG.sound.music.time + Conductor.offset - pressDelay * playbackRate;
 
 		// obtain notes that the player can hit
 		var plrInputNotes:Array<Note> = notes.members.filter(function(n:Note):Bool {
-			var canHit:Bool = n != null && !strumsBlocked[n.noteData] && n.canBeHit && n.mustPress && !n.tooLate && !n.wasGoodHit && !n.blockHit;
-			return canHit && !n.isSustainNote && n.noteData == key;
+			if (n == null || !n.mustPress || n.isSustainNote || n.noteData != key) return false;
+
+			// Measured from the moment of the press, which can be earlier than the last frame.
+			var late:Float = Conductor.songPosition - n.strumTime;
+			var reach:Bool = late < Conductor.safeZoneOffset * n.lateHitMult && -late < Conductor.safeZoneOffset * n.earlyHitMult;
+			return reach && !strumsBlocked[n.noteData] && !n.tooLate && !n.wasGoodHit && !n.blockHit;
 		});
 		plrInputNotes.sort(sortHitNotes);
 
 		if (plrInputNotes.length != 0) { // slightly faster than doing `> 0` lol
-			var funnyNote:Note = plrInputNotes[0]; // front note
+			var index:Int = VibeInput.pick(plrInputNotes, function(n:Note) return n.strumTime, function(n:Note) return n.lowPriority, Conductor.songPosition);
+			var funnyNote:Note = plrInputNotes[index];
 
-			if (plrInputNotes.length > 1) {
-				var doubleNote:Note = plrInputNotes[1];
+			// if a note sits on top of this one, kill it
+			for (other in plrInputNotes)
+				if (other != funnyNote && Math.abs(other.strumTime - funnyNote.strumTime) < VibeInput.DUPLICATE_MS)
+					invalidateNote(other);
 
-				if (doubleNote.noteData == funnyNote.noteData) {
-					// if the note has a 0ms distance (is on top of the current note), kill it
-					if (Math.abs(doubleNote.strumTime - funnyNote.strumTime) < 1.0)
-						invalidateNote(doubleNote);
-					else if (doubleNote.strumTime < funnyNote.strumTime)
-					{
-						// replace the note if its ahead of time (or at least ensure "doubleNote" is ahead)
-						funnyNote = doubleNote;
-					}
-				}
-			}
 			goodNoteHit(funnyNote);
 		}
 		else
@@ -2796,9 +2802,11 @@ class PlayState extends MusicBeatState
 		return FlxSort.byValues(FlxSort.ASCENDING, a.strumTime, b.strumTime);
 	}
 
-	private function onKeyRelease(event:KeyboardEvent):Void
+	private function onKeyRelease(code:KeyCode, _:KeyModifier, timestamp:haxe.Int64):Void
 	{
-		var eventKey:FlxKey = event.keyCode;
+		var eventKey:FlxKey = toFlxKey(code);
+		keysDown.remove(eventKey);
+
 		var key:Int = getKeyFromEvent(keysArray, eventKey);
 		if(!controls.controllerMode && key > -1) keyReleased(key);
 	}
@@ -3204,8 +3212,8 @@ class PlayState extends MusicBeatState
 		}
 		#end
 
-		FlxG.stage.removeEventListener(KeyboardEvent.KEY_DOWN, onKeyPress);
-		FlxG.stage.removeEventListener(KeyboardEvent.KEY_UP, onKeyRelease);
+		FlxG.stage.application.window.onKeyDownPrecise.remove(onKeyPress);
+		FlxG.stage.application.window.onKeyUpPrecise.remove(onKeyRelease);
 
 		FlxG.camera.filters = [];
 
