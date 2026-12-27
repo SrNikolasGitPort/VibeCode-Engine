@@ -133,10 +133,10 @@ class ModsState extends MusicBeatState
 
     selected = (index + rows.length) % rows.length;
     rememberedRow = selected;
-    refresh();
+    redraw();
   }
 
-  function refresh():Void
+  function redraw():Void
   {
     for (index => row in rows)
     {
@@ -160,7 +160,7 @@ class ModsState extends MusicBeatState
     changed = true;
     ModList.setEnabled(row.info.folder, row.enabled);
     FunkinSound.playOnce(Paths.sound(row.enabled ? 'confirmMenu' : 'cancelMenu'), 0.6);
-    refresh();
+    redraw();
   }
 
   function openSettings():Void

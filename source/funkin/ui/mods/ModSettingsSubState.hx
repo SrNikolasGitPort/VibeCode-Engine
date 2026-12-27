@@ -67,7 +67,7 @@ class ModSettingsSubState extends MusicBeatSubState
     add(new FunkinBackButton(FlxG.width - 230, FlxG.height - 200, FlxColor.WHITE, leave, 1.0));
     #end
 
-    refresh();
+    redraw();
   }
 
   function makeText(x:Float, y:Float, text:String, size:Int):FlxText
@@ -116,7 +116,7 @@ class ModSettingsSubState extends MusicBeatSubState
       case 'bool':
         value = value != true;
       case 'string':
-        var choices:Array<String> = option.options ?? [];
+        var choices:Array<Dynamic> = option.options ?? [];
         if (choices.length == 0) return;
         value = choices[(choices.indexOf(value) + direction + choices.length) % choices.length];
       case 'int' | 'float' | 'percent':
@@ -127,16 +127,16 @@ class ModSettingsSubState extends MusicBeatSubState
         value = type == 'int' ? (Math.round(number) : Dynamic) : (Math.round(number * 1000) / 1000 : Dynamic);
       default:
         waitingForKey = true;
-        refresh();
+        redraw();
         return;
     }
 
     values.set(option.save, value);
     FunkinSound.playOnce(Paths.sound('scrollMenu'), 0.4);
-    refresh();
+    redraw();
   }
 
-  function refresh():Void
+  function redraw():Void
   {
     var first:Int = Std.int(Math.max(0, Math.min(selected - 4, info.settings.length - 9)));
 
@@ -165,7 +165,7 @@ class ModSettingsSubState extends MusicBeatSubState
   {
     selected = (index + info.settings.length) % info.settings.length;
     FunkinSound.playOnce(Paths.sound('scrollMenu'), 0.4);
-    refresh();
+    redraw();
   }
 
   function leave():Void
@@ -189,7 +189,7 @@ class ModSettingsSubState extends MusicBeatSubState
       var bind:Dynamic = values.get(info.settings[selected].save);
       if (key != NONE && key != ESCAPE) bind.keyboard = key.toString();
       waitingForKey = false;
-      refresh();
+      redraw();
       return;
     }
 
