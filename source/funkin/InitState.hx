@@ -498,10 +498,10 @@ class InitState extends FlxState
       }
       else
       {
-        FlxG.switchState(() -> new TitleState());
+        FlxG.switchState(() -> new funkin.ui.boot.BootCreditsState());
       }
       #else
-      FlxG.switchState(() -> new TitleState());
+      FlxG.switchState(() -> new funkin.ui.boot.BootCreditsState());
       #end
     }
   }

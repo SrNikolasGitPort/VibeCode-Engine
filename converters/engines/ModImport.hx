@@ -23,20 +23,23 @@ class ModImport
     if (!FileSystem.exists(modsRoot)) return;
 
     for (folder in FileSystem.readDirectory(modsRoot))
-    {
-      var source:String = Path.join([modsRoot, folder]);
-      if (folder.endsWith(SUFFIX) || !FileSystem.isDirectory(source)) continue;
+      convert(Path.join([modsRoot, folder]));
+  }
 
-      // One broken mod should not stop the others.
-      try
-      {
-        if (LeatherImport.matches(source)) new LeatherImport(source, source + SUFFIX).run();
-        else if (CodenameImport.matches(source)) new CodenameImport(source, source + SUFFIX).run();
-      }
-      catch (e:Dynamic)
-      {
-        trace('[IMPORT] Could not read $folder: $e');
-      }
+  /** Converts one mod folder, if it is from Leather or Codename. */
+  public static function convert(source:String):Void
+  {
+    if (source.endsWith(SUFFIX) || !FileSystem.isDirectory(source)) return;
+
+    // One broken mod should not stop the others.
+    try
+    {
+      if (LeatherImport.matches(source)) new LeatherImport(source, source + SUFFIX).run();
+      else if (CodenameImport.matches(source)) new CodenameImport(source, source + SUFFIX).run();
+    }
+    catch (e:Dynamic)
+    {
+      trace('[IMPORT] Could not read $source: $e');
     }
   }
 
