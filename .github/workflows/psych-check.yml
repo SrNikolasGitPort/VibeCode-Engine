@@ -2,7 +2,7 @@ name: Psych check
 
 on:
   push:
-    branches: [psych]
+    branches: [main]
 
 permissions:
   contents: read

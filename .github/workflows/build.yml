@@ -2,7 +2,7 @@ name: Build VibeCode Engine
 
 on:
   push:
-    branches: [main, psych]
+    branches: [main]
     paths-ignore:
       - '**.md'
       - 'docs/**'
