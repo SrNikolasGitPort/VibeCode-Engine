@@ -150,9 +150,17 @@ class GameOverSubstate extends MusicBeatSubstate
 			justPlayedLoop = true;
 		}
 
+		var tapped:Bool = false;
+		#if FEATURE_TOUCH_CONTROLS
+		// Ignore the first second so a finger still playing doesn't skip the screen.
+		aliveTime += elapsed;
+		for (touch in FlxG.touches.list)
+			if (touch.justPressed && aliveTime > 1) tapped = true;
+		#end
+
 		if(!isEnding)
 		{
-			if (controls.ACCEPT)
+			if (controls.ACCEPT || tapped)
 			{
 				endBullshit();
 			}
@@ -205,6 +213,7 @@ class GameOverSubstate extends MusicBeatSubstate
 	}
 
 	var isEnding:Bool = false;
+	var aliveTime:Float = 0;
 	function coolStartDeath(?volume:Float = 1):Void
 	{
 		FlxG.sound.music.play(true);

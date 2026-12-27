@@ -187,6 +187,22 @@ class PauseSubState extends MusicBeatSubstate
 			changeSelection(1);
 		}
 
+		var tapped:Bool = false;
+		#if FEATURE_TOUCH_CONTROLS
+		// First tap selects a row, tapping the selected row confirms it.
+		for (touch in FlxG.touches.list)
+		{
+			if (!touch.justReleased || cantUnpause > 0) continue;
+			for (index => item in grpMenuShit.members)
+			{
+				if (touch.viewX < item.x || touch.viewX > item.x + item.width || touch.viewY < item.y - 20 || touch.viewY > item.y + 90) continue;
+				if (index == curSelected) tapped = true;
+				else changeSelection(index - curSelected);
+				break;
+			}
+		}
+		#end
+
 		var daSelected:String = menuItems[curSelected];
 		switch (daSelected)
 		{
@@ -218,7 +234,7 @@ class PauseSubState extends MusicBeatSubstate
 				}
 		}
 
-		if (controls.ACCEPT && (cantUnpause <= 0 || !controls.controllerMode))
+		if (tapped || (controls.ACCEPT && (cantUnpause <= 0 || !controls.controllerMode)))
 		{
 			if (menuItems == difficultyChoices)
 			{
