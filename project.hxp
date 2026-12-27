@@ -144,7 +144,11 @@ class Project extends HXProject
   /**
    * Asset path globs to always exclude from asset libraries.
    */
-  static final EXCLUDE_ASSETS:Array<String> = [".*", "cvs", "thumbs.db", "desktop.ini", "*.hash", "*.md"];
+  static final EXCLUDE_ASSETS:Array<String> = [
+    ".*", "cvs", "thumbs.db", "desktop.ini", "*.hash", "*.md",
+    // Promo trailers, 80 MB that the engine never plays.
+    "mobileRelease.mp4", "boyfriendEverywhere.mp4", "riftCollabTrailer.mp4"
+  ];
 
   /**
    * Asset path globs to exclude on web platforms.

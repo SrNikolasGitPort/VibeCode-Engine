@@ -13,9 +13,6 @@ import funkin.ui.debug.FunkinDebugDisplay.DebugDisplayMode;
 import funkin.save.Save;
 import funkin.FunkinMemory;
 import funkin.audio.FunkinSound;
-#if hxvlc
-import hxvlc.util.Handle;
-#end
 import openfl.display.Sprite;
 import openfl.events.Event;
 import openfl.Lib;
@@ -155,17 +152,7 @@ class Main extends Sprite
 
     #if hxvlc
     // Initialize hxvlc's Handle here so the videos are loading faster.
-    Handle.initAsync(function(success:Bool):Void
-    {
-      if (success)
-      {
-        trace(' HXVLC '.bold().bg_orange() + ' LibVLC instance initialized!');
-      }
-      else
-      {
-        trace(' HXVLC '.bold().bg_orange() + ' LibVLC instance failed to initialize!');
-      }
-    });
+    funkin.util.VideoSupport.init();
     #end
 
     WindowUtil.setVSyncMode(funkin.Preferences.vsyncMode);
